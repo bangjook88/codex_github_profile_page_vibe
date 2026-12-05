@@ -1,0 +1,1207 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>클로드코드 마스터 — 10장 채팅 API 구현</title><style>
+@page { size:A4; margin:0 }
+* { box-sizing:border-box }
+body { margin:0; font:10pt/1.67 "Noto Sans CJK KR", sans-serif; color:#18272e; word-break:keep-all; overflow-wrap:anywhere }
+.page { width:210mm; min-height:297mm; padding:17mm 22mm 19mm; position:relative; break-after:page }
+.page:last-child { break-after:auto }
+.running { font-size:9.5pt; font-weight:700; color:#275c58; border-bottom:1px solid #b9cfca; padding-bottom:3mm; margin-bottom:7mm }
+h1,h2,h3 { color:#123a39; line-height:1.32; margin:0 }
+h1 { font-size:24pt; letter-spacing:-.65pt; margin-bottom:5mm }
+h2 { font-size:19pt; letter-spacing:-.35pt; margin-bottom:4mm }
+h1 + h2 { font-size:15pt }
+h3 { font-size:11.5pt; margin:4.8mm 0 1.5mm }
+p { margin:0 0 3.15mm }
+.lead { font-weight:600; color:#254845 }
+.note { background:#eaf3f0; border-left:2pt solid #317e75; padding:3mm 4mm; margin:4mm 0 }
+.note p:last-child { margin-bottom:0 }
+.note strong { display:block; color:#134d47; margin-bottom:1mm }
+table { width:100%; border-collapse:collapse; margin:3mm 0 4mm; font-size:10pt }
+th,td { padding:1.65mm 2.1mm; text-align:left; vertical-align:top; border-bottom:1px solid #ccdbd8 }
+th { background:#eaf3f0; color:#184d48 }
+td:first-child { color:#184d48; font-weight:600 }
+ol,ul { margin:0 0 3mm; padding-left:6mm }
+li { margin-bottom:1.5mm }
+code { font-family:"DejaVu Sans Mono","Noto Sans CJK KR",monospace; font-size:10pt; color:#154b5d }
+footer { position:absolute; bottom:10mm; left:22mm; right:22mm; display:flex; justify-content:space-between; color:#3e615f; border-top:1px solid #b9cfca; padding-top:2mm; font-size:9.5pt }
+a { color:#155d68; text-decoration:underline }
+
+pre { margin:3mm 0 4mm; padding:2.5mm 3mm; background:#eef3f4; color:#154555; font:10pt/1.48 "Noto Sans CJK KR", monospace; white-space:pre-wrap; }
+.subheading { font-size:15pt; color:#214c49; margin-bottom:4mm; }
+.kind { margin:3.5mm 0 1mm; }
+
+.application { border-top:1pt solid #b9cfca; padding-top:3mm; margin:4mm 0 0; }
+.application h3 { font-size:14pt; margin:0 0 3mm; color:#123a39; }
+.application h4 { font-size:10pt; color:#275c58; margin:2mm 0 1mm; font-weight:bold; }
+.application p { margin:0 0 2.8mm; }
+.check { background:#eef4f3; border-left:1.5pt solid #317e75; padding:2.7mm 3.5mm; margin:3.8mm 0 0; }
+.check h4 { margin:0 0 1mm; }
+.check p { margin:0 0 1.3mm; }
+.check p:last-child { margin:0; }
+
+body { line-height:1.74 }
+.page p { margin-bottom:3.2mm }
+</style></head>
+<body><main>
+<section class="page">
+<div class="running">10.1.1 프로젝트 구조</div>
+<h1>CHAPTER 10 채팅 API 구현</h1>
+<h2>10.1 Express 서버 설정</h2>
+<h3 class="subheading">10.1.1 프로젝트 구조</h3>
+<h3 class="kind">서버는 모델과 화면 사이의 약속을 지킨다</h3>
+<p>9장에서 Bedrock의 응답을 내부 사건으로 읽었다. 10장에서는 그 사건을 브라우저가 이해하는 HTTP와 SSE로 전달한다. 먼저 세션을 저장하고 읽는 작은 경계를 만들고, 어떤 조건에서 스트림을 열어야 하는지 정한다. 외부 모델을 쓰지 않고도 정상·실패·중단을 각각 실행할 수 있도록 구조를 나눈다.</p>
+<h3>실습의 세 계약</h3>
+<p>• 세션 CRUD와 완료 메시지 읽기는 JSON으로 제공한다. DELETE 성공은 빈 204다.</p>
+<p>• 채팅 요청은 확인한 입력과 세션에 한해서만 SSE로 전환한다.</p>
+<p>• 질문과 답이 모두 확정된 뒤 done을 전송한다. 오류·취소는 미완성 내용을 이력에 넣지 않는다.</p>
+<h3>실행 범위</h3>
+<p>단일 프로세스와 메모리 저장을 기준으로 한다. 이 실습 서버에는 사용자별 권한이나 영속 복구가 없으므로 로컬에서 실행한다. 인터페이스를 유지하면서 DB나 인증을 추가하는 일은 요구를 따로 정한 뒤 진행한다.</p>
+<h3>첫 실험</h3>
+<p>가짜 모델이 안과 녕 두 문자열을 반환하고 끝났을 때, HTTP에서는 start와 두 delta, done을 관찰한다. 같은 세션의 이력에는 질문과 한 답변만 있다. 다음 장의 Tool Use와 그다음 장의 화면 역시 이 기준에서 출발한다.</p>
+<div class="note"><p>판정 · 화면에서 “안녕”을 읽는 것과 해당 응답이 서버의 이력으로 확정됐음을 관찰하는 것은 다른 확인이다.</p></div>
+<div class="application"><h3>화면이 보는 세 상태</h3>
+<h4>상황</h4><p>대화 화면에 답변이 읽히지만 마지막 프레임이 보이지 않는다. 정상, 실패, 완료 여부를 모르는 연결 종료를 같은 안내로 표시하면 사용자가 다음 행동을 결정하기 어렵다.</p>
+<h4>실행</h4><p>정상 응답과 모델 오류, 브라우저 종료를 각각 재현하고 프레임·이력·다음 요청 결과를 표 한 줄씩 기록한다.</p>
+<h4>판정</h4><p>화면은 done을 받은 경우에만 완료를 표시한다. EOF만 관찰하면 세션을 다시 조회해 서버 기록을 확인한다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>461</span></footer>
+</section>
+<section class="page">
+<div class="running">10.1.1 프로젝트 구조</div>
+<h2>폴더의 역할을 import 방향에 맞춰 정한다</h2>
+<p>Express 앱은 HTTP 형식, 세션과 모델 서비스는 앱의 상태, Bedrock 어댑터는 외부 호출을 다룬다. 세션 저장소가 Response를 사용하거나 React가 Bedrock SDK에 의존하면 경계별 테스트가 어려워진다. HTTP를 열지 않고 서비스 규칙을 검증할 수 있는 위치를 정한다.</p>
+<pre>src/app.ts
+src/server.ts
+src/session/session-manager.ts
+src/session/message-history.ts
+src/chat/chat-service.ts
+src/http/sse.ts
+src/bedrock-client.ts
+tests/session-manager.test.ts
+tests/chat-http.test.ts</pre>
+<h3>파일별 책임</h3>
+<p>app.ts는 라우터와 미들웨어를 조립하고 server.ts가 실제 포트를 연다. 세션 기능은 저장소와 상태 전이를 정의하고 chat-service.ts는 모델·이력의 순서를 관리한다. sse.ts는 하나의 앱 이벤트를 전송할 프레임으로 바꾼다.</p>
+<h3>검토 기준</h3>
+<p>서버 조립을 시험할 때 가짜 모델을 주입할 수 있어야 한다. 앱을 import하는 것만으로 포트가 열리거나 AWS 자격이 필요하면 책임이 겹친다. 파일과 공개 타입을 필요한 만큼만 추가한다.</p>
+<div class="note"><p>실습 · 모델 없이도 통과해야 할 세션 CRUD 테스트와 Express 없이도 통과해야 할 저장 테스트를 각각 적는다.</p></div>
+<div class="application"><h3>의존성 검토</h3>
+<h4>상황</h4><p>팀원이 모델 클라이언트 생성 코드를 세션 생성자에 넣었다. 세션 목록 검증만 실행해도 클라우드 초기화가 따라온다.</p>
+<h4>실행</h4><p>세션 저장소를 import한 단위 테스트와 앱만 조립하는 테스트의 초기화 경로를 각각 따라간다. 모델은 채팅 서비스의 의존성으로 주입한다.</p>
+<h4>판정</h4><p>AWS 환경 변수를 제거해도 세션 생성과 목록 조회가 실행된다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>462</span></footer>
+</section>
+<section class="page">
+<div class="running">10.1.1 프로젝트 구조</div>
+<h2>Node 프로젝트에 Express를 연결하고 실행을 분리한다</h2>
+<p>9장에서 만든 서버 폴더에 Express를 추가한다. 실행 환경은 공식 문서에서 확인한 Express 5와 현재 지원되는 Node LTS에 맞춘다. TypeScript 실행에 tsx를 사용하고, 프로젝트가 이미 같은 역할의 패키지를 갖고 있다면 버전과 설정을 확인한다.</p>
+<pre>npm install express@5
+npm install -D @types/express@5
+npm install -D supertest @types/supertest</pre>
+<h3>앱 조립의 첫 기준</h3>
+<pre>export function createApp(deps: AppDependencies) {
+  const app = express()
+  app.use(express.json({ limit: &quot;12kb&quot; }))
+  return app
+}</pre>
+<p>위 예는 app.ts의 시작점이다. deps는 이후 세션 저장소와 모델 서비스를 받는다. 앱 생성 함수의 반환은 테스트와 서버 시작 파일 양쪽에서 사용할 수 있다.</p>
+<h3>실행 파일의 범위</h3>
+<p>server.ts에서만 listen을 호출한다. 로컬 학습에서는 127.0.0.1 인터페이스를 사용해 외부에 자동으로 공개하지 않는다. 종료할 때 관리하는 타이머와 연결을 정리한다.</p>
+<p><a href="https://expressjs.com/en/starter/installing.html">Express 설치 가이드</a></p>
+<div class="note"><p>확인 · 모의 HTTP 시험에서 OS가 포트를 열 수 있는지, 설치 환경이 실제 npm 의존성을 제공하는지도 따로 확인한다.</p></div>
+<div class="application"><h3>같은 버전에서 재현하기</h3>
+<h4>상황</h4><p>개발 PC에서는 연결되지만 동료 PC의 컴파일 단계에서 Express 타입이 달라진다. 설치한 Node와 패키지 버전의 차이가 먼저 의심된다.</p>
+<h4>실행</h4><p>실습에 사용한 Node와 Express의 버전을 기록한다. 잠금 파일이 있는 프로젝트는 같은 파일로 설치한 뒤 앱 생성과 타입 검사부터 실행한다.</p>
+<h4>판정</h4><p>서버 시작 이외의 테스트에서는 테스트가 직접 만든 앱만 조립하며 기본 포트 사용 여부에 영향받지 않는다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>463</span></footer>
+</section>
+<section class="page">
+<div class="running">10.1.2 미들웨어 설정</div>
+<h3 class="subheading">10.1.2 미들웨어 설정</h3>
+<h3 class="kind">본문 크기와 공개 에러의 범위를 정한다</h3>
+<p>채팅 요청은 JSON 본문을 사용한다. 입력 길이를 문자열로 검증하는 것은 본문 전체의 전송 크기를 제한하는 일과 다르다. 본문은 express.json의 limit에서 먼저 제한하고, 파싱한 값의 형식·길이는 각 라우트가 검증한다.</p>
+<h3>오류를 구분하는 표</h3>
+<p>• 잘못된 JSON 문법: 400과 INVALID_INPUT.</p>
+<p>• 본문 크기 한도 초과: 413과 PAYLOAD_TOO_LARGE.</p>
+<p>• 입력 객체나 메시지 검증 실패: 400.</p>
+<p>• 서버 내부 오류: 500의 일반 오류. 세부 스택을 공개하지 않는다.</p>
+<h3>크기 설정의 의미</h3>
+<p>12kb는 학습 예시다. 다국어 문자마다 바이트 수가 다르므로 2,000 코드 포인트와 같은 단위를 사용하는 제한은 아니다. 선택한 두 한도가 정상·비정상 입력을 어떻게 가르는지 한국어와 이모지를 포함해 시험한다.</p>
+<h3>미들웨어의 위치</h3>
+<p>본문을 읽는 미들웨어는 라우터 앞에 둔다. 공개 오류를 매핑하는 에러 미들웨어는 라우터 뒤에 등록한다. 지원 미디어 유형이 아닌 요청의 처리도 앱의 정책으로 명시할 수 있다.</p>
+<div class="note"><p>판정 · 너무 큰 본문을 거절한 경우에는 세션 예약과 모델 실행이 시작되지 않아야 한다.</p></div>
+<div class="application"><h3>길이 경계 실습</h3>
+<h4>상황</h4><p>문자열 길이와 전송 바이트 수는 다른 검증이다. 같은 문자 개수의 입력도 한글과 영문을 사용할 때 필요한 바이트가 다르다.</p>
+<h4>실행</h4><p>동일한 입력을 작성하고 Buffer.byteLength로 JSON 바이트 수를 확인한다. 2,001개의 짧은 문자는 업무 검증, 큰 본문은 파서에서 멈추게 한다.</p>
+<h4>판정</h4><p>두 경우의 공개 코드가 다르고, 세션이 점유되거나 모델 계량이 시작된 흔적은 없다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>464</span></footer>
+</section>
+<section class="page">
+<div class="running">10.1.2 미들웨어 설정</div>
+<h2>이미 전송한 응답을 오류 미들웨어에서 다시 보내지 않는다</h2>
+<p>Express 5에서는 비동기 라우트가 던진 예외가 에러 처리 흐름으로 전달된다. 스트림은 첫 응답이 이미 나간 상태에서 장애를 처리할 수 있다. 채팅 라우트 안에서 그 상태를 알고 앱의 SSE error를 전송하는 것이 계약에 맞다.</p>
+<pre>app.use((err: unknown, req: Request, res: Response, next: NextFunction) =&gt; {
+  if (res.headersSent) return next(err)
+  const meta = errorMetadata(err)
+  return res.status(meta.status).json({ error: {
+    code: meta.code, message: meta.message,
+  } })
+})</pre>
+<h3>구분해야 할 책임</h3>
+<p>errorMetadata는 JSON 문법, 본문 한도, 나머지 내부 오류를 앱의 보기로 바꾼다. 라이브 코드의 원래 예외 메시지를 그대로 반환하지 않는다. 이미 열었던 SSE에 예상 가능한 모델 실패가 난 경우 해당 라우트에서 error 실행과 연결 정리를 마친다.</p>
+<p><a href="https://expressjs.com/en/guide/error-handling/">Express의 오류 처리 가이드</a></p>
+<div class="note"><p>검증 · 첫 delta 뒤 실패한 요청에서 두 번째 상태 코드 전송이 시도되지 않고, 공개 사건에는 내부 예외 원문이 없는지 확인한다.</p></div>
+<div class="application"><h3>HTTP 응답이 시작된 뒤 예외</h3>
+<h4>상황</h4><p>모델이 첫 delta를 전송한 직후 실패한다. HTTP 상태는 이미 전달되어 에러 페이지나 JSON으로 상태를 수정할 수 없다.</p>
+<h4>실행</h4><p>가짜 모델을 한 번 yield한 뒤 예외를 던지게 한다. HTTP 상태, 마지막 SSE event, 응답 마지막 줄, 서버 로그를 함께 기록한다.</p>
+<h4>판정</h4><p>클라이언트의 스트리밍 파서가 같은 응답 형식에서 오류를 해석한다. 서버에서는 헤더 재전송 예외가 발생하지 않는다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>465</span></footer>
+</section>
+<section class="page">
+<div class="running">10.1.3 라우터 구성</div>
+<h3 class="subheading">10.1.3 라우터 구성</h3>
+<h3 class="kind">세션 그룹과 채팅 요청을 서로 다른 라우트에 둔다</h3>
+<p>세션 그룹은 ID와 제목, 메시지 목록을 처리한다. 채팅 라우트는 단일 POST에서 스트림의 시작과 끝을 조율한다. 두 경로가 같은 저장소 인스턴스를 사용할 수 있도록 앱 조립 단계에서 의존성을 전달한다.</p>
+<pre>app.use(&quot;/api/sessions&quot;, sessionRouter(deps.sessions))
+app.post(&quot;/api/chat&quot;, chatHandler(deps))</pre>
+<h3>경로 이름의 정합성</h3>
+<p>세션 Router 안에서는 상대 경로로 /와 /:id, /:id/messages를 등록한다. 같은 경로에 GET·POST를 둘 수 있지만, 두 메서드의 요청과 응답은 독립적으로 검증한다. 8장의 명세와 라우트 파일에 나타나는 문장이 일치해야 한다.</p>
+<h3>404의 두 종류</h3>
+<p>라우트를 찾지 못한 경우와 올바른 라우트에서 세션을 찾지 못한 경우는 실제로 다른 판단이다. 테스트에서 상태뿐 아니라 공개 에러 코드를 구분하면, 문제가 입력 경로인지 데이터 상태인지 빠르게 좁힌다.</p>
+<h3>app과 listen</h3>
+<p>앱 생성 함수는 같은 테스트 작업에서 여러 가짜 인스턴스를 만들 수 있어야 한다. 포트와 운영 로그가 필요한 실제 시작은 호출자가 결정한다.</p>
+<div class="note"><p>확인 · 서버가 구동된 화면만 보고 모든 라우트가 등록됐다고 단정하지 않는다. 실제 HTTP 경로를 최소한 한 번 호출한다.</p></div>
+<div class="application"><h3>라우트의 인수</h3>
+<h4>상황</h4><p>라우터를 합치는 과정에서 세션 목록 경로가 두 번 등록돼 한 핸들러가 다른 핸들러를 가릴 수 있다.</p>
+<h4>실행</h4><p>createApp의 등록 목록과 문서의 계약을 줄 단위로 비교한다. 슈퍼테스트로 목록, 메시지 읽기, 채팅을 각각 URL 전체로 호출한다.</p>
+<h4>판정</h4><p>세 엔드포인트가 메서드와 경로에 일치하는 Content-Type과 상태를 반환한다. URL 조립은 클라이언트와 테스트에서 중복 정의하지 않는다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>466</span></footer>
+</section>
+<section class="page">
+<div class="running">10.1.3 라우터 구성</div>
+<h2>앱 조립에 사용할 가짜 모델의 역할을 명시한다</h2>
+<p>채팅 API의 E2E에서 실제 AWS 호출을 반복하면 모델의 확률적 출력과 시간 때문에 검증이 불안정해진다. 이 장은 가짜 모델을 주입하고 여기서 어떤 내부 사건이 나와야 하는지 정한다. 실제 어댑터는 9장의 연결 검증 범위에서 별도로 확인한다.</p>
+<pre>async function* fakeModel() {
+  yield { kind: &quot;text&quot;, text: &quot;안&quot; }
+  yield { kind: &quot;text&quot;, text: &quot;녕&quot; }
+  yield { kind: &quot;stop&quot;, reason: &quot;end_turn&quot; }
+}</pre>
+<h3>두 환경의 입력</h3>
+<p>테스트에서는 가짜 모델과 빈 메모리 저장소를 명시적으로 조립한다. 실제 서버에서는 승인한 리전과 모형 ID로 Bedrock 어댑터를 구성한다. 테스트에서 필요한 기본 모듈이 실제 AWS 호출을 구동하지 않도록 한다.</p>
+<h3>실패의 위치</h3>
+<p>가짜 모델을 연결했을 때도 앱 라우트가 404면 AWS 문제가 아니다. Express 라우터가 어떤 URL에 등록됐는지 읽는다. 가짜 모델이 잘못된 사건을 주면 텍스트 처리와 이력이 실패하며 그 원인을 분리할 수 있다.</p>
+<div class="note"><p>인수 · 첫 세션을 생성한 다음 해당 ID에서만 모의 메시지가 작동하도록 저장소의 경계부터 시험한다.</p></div>
+<div class="application"><h3>계획된 고장 주입</h3>
+<h4>상황</h4><p>가짜 모델을 항상 완성 응답으로 두면 중간 종료와 모델 지연을 HTTP 수준에서 점검할 수 없다.</p>
+<h4>실행</h4><p>한 번의 호출에 공급할 이벤트를 준비하고, 한 이벤트 뒤 오류를 던지는 모델과 취소를 받기까지 대기하는 모델을 만든다. 각 시험의 모델 호출을 별도로 세어 본다.</p>
+<h4>판정</h4><p>외부 네트워크나 현재 시간에 의존하지 않고 순서, 실패, 취소를 독립적으로 반복한다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>467</span></footer>
+</section>
+<section class="page">
+<div class="running">10.2.1 테스트 작성: 세션 CRUD</div>
+<h2>10.2 세션 관리</h2>
+<h3 class="subheading">10.2.1 테스트 작성: 세션 CRUD</h3>
+<h3 class="kind">생성은 새 ID와 공개 모델을 반환한다</h3>
+<p>세션 저장소의 첫 테스트는 빈 저장소에서 세션 하나를 만드는 일이다. 제목 검증이 끝나면 서비스는 ID와 시각을 부여한다. 이름이 같은 두 세션도 서로 다른 ID로 독립적으로 관리된다.</p>
+<h3>첫 검증의 입력과 결과</h3>
+<p>• 입력: “학습 대화”라는 제목.</p>
+<p>• 결과: 비어 있지 않은 ID, 정리된 제목, ISO 시각과 같은 생성·갱신 시각.</p>
+<p>• 재조회: 동일 ID와 제목을 가진 공개 세션.</p>
+<p>• 독립성: 같은 이름으로 추가 생성한 다른 세션은 다른 ID를 가진다.</p>
+<h3>픽스처를 고정한다</h3>
+<p>테스트에서 ID와 현재 시각을 공급하는 함수를 넘길 수 있다. 고정된 시각을 사용하면 실행될 때마다 결과가 달라지지 않는다. 실제 클라이언트가 UUID를 받는지 검증할 때는 생성 규칙을 사용하는 별도 테스트를 둔다.</p>
+<h3>실패를 재현한다</h3>
+<p>아직 저장되지 않은 상태에서 create 뒤 get을 호출해 반환이 없다는 것을 관찰한다. 응답의 값을 하드코딩한 대신 ID로 다시 읽을 수 있어야 한다.</p>
+<div class="note"><p>판정 · 생성 응답의 UUID 형식이 맞더라도 실제로 세션 저장소에 존재하는지는 재조회하는 테스트로 확인한다.</p></div>
+<div class="application"><h3>서버 발급 식별자</h3>
+<h4>상황</h4><p>같은 제목의 회의를 여러 명이 기록하면 제목으로 식별할 때 세션이 덮어써진다.</p>
+<h4>실행</h4><p>같은 제목으로 세션을 두 개 생성한 뒤 서로 다른 id로 단건 조회한다. 제목 수정 후에도 id가 그대로 있는지 확인한다.</p>
+<h4>판정</h4><p>두 세션은 독립적으로 존재한다. 사용자 입력으로 id 필드를 전달하더라도 앱에서 확정한 식별자를 응답으로 사용한다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>468</span></footer>
+</section>
+<section class="page">
+<div class="running">10.2.1 테스트 작성: 세션 CRUD</div>
+<h2>제목 수정과 삭제의 결과를 기존 값과 비교한다</h2>
+<p>PATCH에서는 제목만 바꾼다. 원래 ID와 createdAt은 유지되고 updatedAt은 수정된 시각을 알린다. DELETE에서는 더 이상 그 세션의 공개 자료를 읽을 수 없는지 확인한다. 세션 CRUD에서 저장을 실제로 수행했는지 보려면 각 요청 이후 조회가 필요하다.</p>
+<h3>검증할 사례</h3>
+<p>• 같은 ID의 제목을 수정한 뒤 새 제목을 읽는다.</p>
+<p>• 존재하지 않는 ID의 조회·수정·삭제는 부재 상태를 반환한다.</p>
+<p>• 정상 삭제 후 목록과 상세에서 해당 세션이 사라진다.</p>
+<p>• busy 동안 삭제는 409로 이어질 수 있도록 충돌로 표현한다.</p>
+<h3>순서의 근거</h3>
+<p>목록은 최종 갱신 시각 순으로 조회한다. 서로 다른 두 시각을 진짜 대기하여 만들지 않고 고정 입력으로 제공한다. 같은 시각이면 정해진 보조 기준으로 안정적으로 읽는다.</p>
+<h3>HTTP와 저장소의 역할</h3>
+<p>저장소의 null과 삭제 결과는 앱 내부의 사실이다. 라우터에서 404와 204로 변환하며 204의 빈 본문도 HTTP 테스트에서 확인한다.</p>
+<div class="note"><p>점검 · 존재하지 않는 세션을 수정한 후 새로운 세션이 생성되지 않았는지도 같은 목록으로 검증한다.</p></div>
+<div class="application"><h3>상태 변경의 순서</h3>
+<h4>상황</h4><p>제목을 바꾸는 시점에 메시지 개수도 바뀌었다면 쓰기 범위를 지나치게 넓게 잡았을 수 있다.</p>
+<h4>실행</h4><p>기존 세션에 완성 메시지를 저장한다. 이름을 수정하고 createdAt과 메시지 배열을 비교한 뒤 삭제와 후속 조회를 확인한다.</p>
+<h4>판정</h4><p>제목 변경은 기존 대화를 보존한다. 삭제 뒤 단건과 이력 모두 같은 리소스 없음 규칙을 따른다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>469</span></footer>
+</section>
+<section class="page">
+<div class="running">10.2.1 테스트 작성: 세션 CRUD</div>
+<h2>요청 겹침을 한 세션의 점유 조건으로 검증한다</h2>
+<p>메시지 처리의 첫 단계가 시작됐는데 또 같은 세션으로 요청을 보내면 질문과 답의 쌍이 뒤섞일 수 있다. 이미 진행 중인 세션 요청을 거절하되 서로 다른 세션에는 영향을 주지 않는다. 점유의 상태를 공개 응답의 세션 정보에 넣을 필요는 없다.</p>
+<h3>재현 절차</h3>
+<p>• ID A의 beginTurn을 한 번 호출해 성공을 관찰한다.</p>
+<p>• 같은 A로 다시 beginTurn을 호출해 busy를 관찰한다.</p>
+<p>• 다른 세션 B는 독립적으로 시작할 수 있다.</p>
+<p>• A의 작업을 해제한 뒤 다시 시작하면 성공한다.</p>
+<h3>오래된 해제 요청</h3>
+<p>첫 작업이 이미 끝난 뒤 다른 작업이 영역을 점유했다면, 이전 작업의 finally가 두 번째 작업을 해제하지 않게 해야 한다. 앱의 예약 번호를 비교하거나 각 예약의 해제 콜백을 안전하게 구성한다.</p>
+<h3>삭제와 점유의 관계</h3>
+<p>테스트에서는 삭제를 먼저 거절한 뒤 예약이 끝났을 때 다시 삭제할 수 있는지 관찰한다. 라우터의 상태 코드와 메모리 상태를 각각 검증한다.</p>
+<div class="note"><p>검증 · 서로 다른 세션이 동시에 처리될 수 있어야 하므로 전체 서버에 같은 busy 값을 두지 않는다.</p></div>
+<div class="application"><h3>같은 시각의 두 요청</h3>
+<h4>상황</h4><p>가짜 모델에서 첫 요청을 멈추고 두 번째 입력을 보낸다. 사용자에게는 접수 시간 차이가 매우 짧아도 같은 세션을 점유한다.</p>
+<h4>실행</h4><p>첫 모델 호출이 시그널을 보낸 직후 같은 세션과 별도 세션에 요청을 하나씩 보낸다. 기대한 결과를 확인한 뒤 첫 모델의 대기를 푼다.</p>
+<h4>판정</h4><p>같은 세션만 409이고 다른 세션은 진행한다. 첫 턴이 끝나면 원래 세션의 새 요청도 이어진다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>470</span></footer>
+</section>
+<section class="page">
+<div class="running">10.2.2 구현: SessionManager</div>
+<h3 class="subheading">10.2.2 구현: SessionManager</h3>
+<h3 class="kind">공개 모델과 내부 레코드를 서로 다른 타입으로 둔다</h3>
+<p>SessionView는 UI로 내보내도 되는 ID·제목·시간만 담는다. 내부 SessionEntry에는 완료된 턴과 업무를 점유하는 예약 정보가 있다. 이 객체를 그대로 JSON으로 반환하면 작업 상태와 모델 데이터가 공개 범위를 벗어날 수 있다.</p>
+<pre>type SessionView = {
+  id: string
+  title: string
+  createdAt: string
+  updatedAt: string
+}
+type SessionEntry = {
+  view: SessionView
+  history: MessageHistory
+  committed?: symbol
+  active?: symbol
+}</pre>
+<h3>값이 바뀌는 위치</h3>
+<p>제목 수정과 정상적인 턴 완료에서 updatedAt을 갱신한다. 조회와 예약 시작만으로는 사용자가 볼 갱신 시각을 바꾸지 않는다. 데이터 검증이 실패하면 항목을 바꾸지 않는다.</p>
+<h3>반환의 경계</h3>
+<p>목록과 상세는 view를 복제해 넘길 수 있다. 내부 참조를 외부 조립 코드가 수정하게 두면 호출 순서에 따라 이력의 상태가 달라질 수 있다. 함수 단위에서 변경할 수 있는 위치를 제한한다.</p>
+<div class="note"><p>판단 · 재조회로 확인한 공개 필드와 서버의 예약 토큰이 구분되어야 브라우저가 내부 구현에 의존하지 않는다.</p></div>
+<div class="application"><h3>공개 모델 스냅샷</h3>
+<h4>상황</h4><p>세션 조회 객체를 그대로 응답하다가 history나 active가 추가될 수 있다. 조용한 구조 변경은 일부 프런트 코드가 그 필드에 의존하게 만든다.</p>
+<h4>실행</h4><p>뷰 생성 함수를 거치는 모든 응답을 찾고 JSON의 공개 키 목록을 검증한다. 내부 타입에 임시 필드를 추가해도 응답을 재검증한다.</p>
+<h4>판정</h4><p>프런트는 문서화한 네 필드만 수신하며, 내부 상태 관리 수정을 위해 HTTP 버전을 올릴 필요가 없다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>471</span></footer>
+</section>
+<section class="page">
+<div class="running">10.2.2 구현: SessionManager</div>
+<h2>생성과 조회는 ID와 출력의 경계를 보존한다</h2>
+<p>단일 프로세스에서 Map을 사용해 ID로 세션을 찾는다. 호출자는 공개 응답만 받는다. 생성은 검증된 제목을 받아 새 값을 만들고, 같은 ID가 두 번 생성되지 않는다는 전제를 실제 생성 함수로 보장한다.</p>
+<pre>const entries = new Map&lt;string, SessionEntry&gt;()
+
+function create(title: string): SessionView {
+  const id = randomUUID()
+  const timestamp = new Date().toISOString()
+  const view = { id, title, createdAt: timestamp, updatedAt: timestamp }
+  entries.set(id, { view, history: new MessageHistory() })
+  return { ...view }
+}</pre>
+<h3>실습 코드 적용</h3>
+<p>실제 파일에서 randomUUID를 node:crypto에서 가져온다. 테스트에서는 생성과 시간 공급을 주입할 수 있는 변형을 사용한다. 공개 view를 조회할 때에도 값의 복사를 고려한다.</p>
+<h3>목록의 정렬</h3>
+<p>updatedAt의 내림차순으로 정하고, 같은 시각이라면 ID의 문자열 비교를 적용하는 방식으로 일관성을 유지한다. 메모리 Map의 삽입 순서가 갱신 순서를 자동으로 바꿔 주는 것은 아니다.</p>
+<div class="note"><p>검토 · 같은 ID의 조회 값을 수정한 뒤 실제 내부 상태가 바뀌지 않는지, 값의 복제가 필요한 경계에서 확인한다.</p></div>
+<div class="application"><h3>같은 시간 두 항목</h3>
+<h4>상황</h4><p>테스트의 고정 시계 아래에서 세션 둘을 만들면 두 updatedAt이 같다. 동점이 가능하다는 조건을 코드가 드러내게 한다.</p>
+<h4>실행</h4><p>공개 목록을 두 번 조회하고, 동점인 경우 정책으로 정한 보조 키 순서가 같은지 확인한다. 첫 항목의 수정으로 순서가 바뀌는 경우도 검사한다.</p>
+<h4>판정</h4><p>실행마다 결과가 일치하고 제목 같은 가변 필드는 정렬 규칙에 명시돼 있을 때만 영향을 준다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>472</span></footer>
+</section>
+<section class="page">
+<div class="running">10.2.2 구현: SessionManager</div>
+<h2>세션의 예약을 동기 구간에서 잡는다</h2>
+<p>메모리에서 세션 부재와 busy를 확인하고 예약을 먼저 설정한다. 그 전에 외부 모델을 기다리면 다른 요청이 같은 세션의 이력을 읽을 수 있다. 예약 토큰은 한 요청만 해제하거나 완료할 수 있는 표식이다.</p>
+<pre>function beginTurn(id: string) {
+  const entry = entries.get(id)
+  if (!entry) return { kind: &quot;missing&quot; as const }
+  if (entry.active) return { kind: &quot;busy&quot; as const }
+  const token = Symbol(id)
+  entry.active = token
+  return { kind: &quot;ok&quot; as const, token }
+}</pre>
+<h3>충돌의 판단</h3>
+<p>라우트는 이 결과에서 missing을 404, busy를 409로 매핑한다. 실패 상태에서는 모델 연결의 실행을 시작하지 않는다. 성공 시 토큰을 서비스 쪽에 전달한다.</p>
+<h3>단일 프로세스의 조건</h3>
+<p>이 검사는 메모리의 동기 코드에서 실행되는 만큼 같은 프로세스 안의 호출을 구별할 수 있다. 프로세스를 늘리면 Map이 공유되지 않으므로 분산 환경의 보장을 제공하지 않는다.</p>
+<div class="note"><p>검증 · 같은 세션의 첫 작업이 아직 기다리는 상태에서 두 번째 요청이 성공하지 않는지 시험한다.</p></div>
+<div class="application"><h3>첫 await 위치 리뷰</h3>
+<h4>상황</h4><p>코드에서 모델을 열고 나서 active를 설정하면 양쪽 요청이 beginTurn 조건을 모두 만족할 수 있다.</p>
+<h4>실행</h4><p>요청 경로의 첫 await를 표시하고 active 쓰기가 먼저 발생하는지 찾는다. 두 개 요청이 순서대로 beginTurn을 호출하는 작은 시험을 추가한다.</p>
+<h4>판정</h4><p>동기 구간에서 선점에 성공한 요청 한 개만 모델을 연다. 별도 프로세스에서도 이 보장이 필요하면 공유 저장 방식이 별도로 필요하다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>473</span></footer>
+</section>
+<section class="page">
+<div class="running">10.2.2 구현: SessionManager</div>
+<h2>해제와 삭제는 현재 토큰을 기준으로 한다</h2>
+<p>오류나 취소가 발생하면 해당 작업이 잡았던 슬롯만 해제한다. 잘못된 토큰을 가진 종료 동작이 현재 요청을 해제할 수 없어야 한다. 세션이 busy면 삭제 역시 실패하도록 생애주기를 관리한다.</p>
+<pre>function release(id: string, token: symbol) {
+  const entry = entries.get(id)
+  if (entry?.active === token) {
+    delete entry.active
+    delete entry.committed
+  }
+}
+function remove(id: string) {
+  const entry = entries.get(id)
+  if (!entry) return &quot;missing&quot;
+  if (entry.active) return &quot;busy&quot;
+  entries.delete(id)
+  return &quot;deleted&quot;
+}</pre>
+<h3>앱의 적용</h3>
+<p>release는 서버의 finally에서 실행한다. 성공 후 재호출, 실패 후 재호출, 취소 후 재호출을 각각 확인한다. 없는 ID를 해제하는 흐름은 아무 영향 없이 종료되는 형태로 처리할 수 있다.</p>
+<h3>테스트에서 확인할 경쟁</h3>
+<p>첫 예약을 해제하고 두 번째가 잡힌 뒤 첫 예약의 토큰으로 다시 release를 실행한다. 그 후 새 beginTurn이 busy에 머물러야 한다.</p>
+<div class="note"><p>판정 · 세션 삭제의 HTTP 계약은 내부 bool 값을 그대로 공개하지 않는다. 라우터에서 삭제 성공·부재·충돌을 서로 다른 상태로 바꾼다.</p></div>
+<div class="application"><h3>늦은 정리 신호</h3>
+<h4>상황</h4><p>요청 A가 끝나고 요청 B가 예약을 얻은 뒤 A의 중복 정리 호출이 지연돼 도착한다.</p>
+<h4>실행</h4><p>A 토큰 해제, B 예약, A 토큰으로 한 번 더 해제를 순서대로 호출한다. B가 종료될 때까지 삭제와 다음 예약 결과를 본다.</p>
+<h4>판정</h4><p>A의 늦은 정리는 B의 진행 상태를 건드리지 않는다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>474</span></footer>
+</section>
+<section class="page">
+<div class="running">10.3.1 테스트 작성: 메시지 저장/조회</div>
+<h2>10.3 대화 히스토리 관리</h2>
+<h3 class="subheading">10.3.1 테스트 작성: 메시지 저장/조회</h3>
+<h3 class="kind">성공한 턴의 질문과 답변을 같이 검증한다</h3>
+<p>모델의 답 한 문장이 먼저 도착해도 서버는 아직 확정 이력을 추가하지 않는다. 정상 종료 뒤에는 질문과 완성 답을 같은 턴으로 붙이고 이후의 조회가 둘을 원래 순서로 받도록 한다. 실패한 요청의 질문만 남기면 다음 모델 호출의 대화 역할 배열이 바뀔 수 있다.</p>
+<h3>성공 케이스</h3>
+<p>• 기존 이력이 비어 있고 세션에 새 채팅을 시작한다.</p>
+<p>• 가짜 모델이 두 텍스트 조각과 정상 종료를 반환한다.</p>
+<p>• 서버가 확정한 이력은 user와 assistant 두 메시지를 포함한다.</p>
+<p>• ID, 텍스트, 시각을 확인하고 원래 순서를 유지한다.</p>
+<h3>저장 시점의 근거</h3>
+<p>실행 중 목록을 읽으면 확정된 기존 데이터만 볼 수 있어야 한다. 완료 이벤트 이후 읽은 결과는 새 질문과 답을 포함한다. 스트림에서 먼저 보낸 임시 텍스트가 이력의 자료와 다른 정책으로 관리되어야 한다.</p>
+<h3>실패를 찾는 데이터</h3>
+<p>첫 조각을 내보낸 뒤 모델이 실패하는 fixture를 준비한다. 두 메시지가 현재 이력에 추가되지 않았다는 점이 성공/실패의 완전성 검사다. 중간 화면에 보이는 조각은 상태와 함께 렌더링한다.</p>
+<div class="note"><p>판단 · 요청이 끝났다고 이력 행이 반드시 늘지는 않는다. 종료 이유와 실제로 커밋됐는지를 나눠 확인한다.</p></div>
+<div class="application"><h3>어시스턴트 문자열 확인</h3>
+<h4>상황</h4><p>모델이 같은 텍스트 두 조각을 반환하면 중복 제거 로직이 실제 문장을 바꿀 수도 있다.</p>
+<h4>실행</h4><p>가짜 모델이 “안”을 두 번 보낸 뒤 끝나게 한다. SSE 문자열을 연결하고 메시지 조회 값과 비교한다.</p>
+<h4>판정</h4><p>중복처럼 보이는 조각도 계약에 따라 보존된다. 저장된 사용자 질문, 어시스턴트 답, 역할 순서가 유지된다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>475</span></footer>
+</section>
+<section class="page">
+<div class="running">10.3.1 테스트 작성: 메시지 저장/조회</div>
+<h2>세션별 조회와 실패 후 이력의 불변성을 시험한다</h2>
+<p>A에서 성공한 질문과 B에서 정상 처리된 질문이 서로 다른 결과를 내도록 데이터를 만든다. 각 세션의 목록에는 해당 ID로 요청한 메시지만 있어야 한다. 다음 실패 요청을 보내도 이전의 확정 자료는 그대로 남는다.</p>
+<h3>입력 시퀀스</h3>
+<p>• A에 “서울의 시간”, B에 “두 수의 합”이라는 별도 질문을 저장한다.</p>
+<p>• 각 세션에서 완료된 두 메시지의 텍스트를 조회한다.</p>
+<p>• A의 다음 요청을 일부 delta 이후 실패시킨다.</p>
+<p>• A의 기존 두 메시지와 B의 이력이 전과 같은지 확인한다.</p>
+<h3>부재와 빈 이력을 구별한다</h3>
+<p>존재하는 새 세션의 이력은 성공한 빈 배열이다. 존재하지 않는 세션의 이력은 공개 API에서 404로 반환한다. 동일한 빈 배열로 처리하면 사용자가 그 세션을 다시 열 수 있는지 알기 어렵다.</p>
+<h3>읽기 결과도 보호한다</h3>
+<p>반환된 배열을 호출자가 편집해 내부 순서를 바꾸지 못하도록 복사하거나 읽기 전용 경계를 정한다. 공개 객체의 text를 바꿨을 때 저장된 값이 변하지 않는지 시험할 수 있다.</p>
+<div class="note"><p>검증 · “A 이력에 B의 메시지가 없다”만 보지 않는다. 자기 이력이 누락되지 않았는지도 확인한다.</p></div>
+<div class="application"><h3>실패 전후 기준점</h3>
+<h4>상황</h4><p>실패한 요청이 별도 세션에도 영향을 주거나, 기존 리스트를 비운 뒤 불완전한 답변을 기록하는 문제가 숨어 있을 수 있다.</p>
+<h4>실행</h4><p>A와 B에 한 턴씩 저장한다. A의 다음 요청에 실패를 넣고 A와 B의 완성 메시지를 id 순서와 원문까지 비교한다. 시계를 넘겨 updatedAt도 검사한다.</p>
+<h4>판정</h4><p>정책이 성공 때만 수정 시각을 갱신한다면 A와 B의 전후 타임스탬프도 유지된다. 오류 후 A의 정상 요청은 다시 시작된다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>476</span></footer>
+</section>
+<section class="page">
+<div class="running">10.3.1 테스트 작성: 메시지 저장/조회</div>
+<h2>실패·취소·네트워크 종료가 보내는 결과를 구별한다</h2>
+<p>실패한 모델 요청은 새로운 턴을 확정하지 않는다. 단, 서버가 커밋한 직후 브라우저 연결이 닫히면 사용자는 done을 못 받았더라도 이력이 남아 있을 수 있다. 서버의 저장과 브라우저의 이벤트 수신이 하나의 원자 작업은 아니다.</p>
+<h3>경계 시나리오</h3>
+<p>• 모델 처리 전과 처리 중 취소: 새 턴 미확정, 예약 해제.</p>
+<p>• 성공적인 커밋 이후 연결 종료: 이력 조회로 실제 결과 확인.</p>
+<p>• 가짜 모델에서 오류: 기존 턴만 남고 다음 요청 가능.</p>
+<h3>테스트의 기대</h3>
+<p>“done을 보지 못하면 무조건 저장되지 않는다”는 화면 규칙은 의도한 계약보다 넓다. 모델 요청을 자동으로 다시 보내기 전에 GET /messages로 현 상태를 확인한다. 같은 요청을 여러 번 보내도 정확히 한 번만 수행되는 별도 멱등 계약은 이 장에서 구현하지 않는다.</p>
+<h3>유용한 관찰 기록</h3>
+<p>요청 ID와 사용자 세션 ID, 이벤트의 끝, 이력 개수를 연결한다. 문장 전체를 로그에 복제하지 않고도 어느 단계가 끝났는지 추적할 수 있다.</p>
+<div class="note"><p>자기 점검 · 연결 성공, 생성 진행, 이력 확정, 사용자에게 종료 전달의 관찰 시점은 모두 다를 수 있다.</p></div>
+<div class="application"><h3>진단 기록의 두 축</h3>
+<h4>상황</h4><p>HTTP 200을 받았지만 브라우저에 오류가 표시된다. HTTP 상태만으로는 이미 열린 스트림의 취소나 모델 실패를 구분하기 어렵다.</p>
+<h4>실행</h4><p>같은 요청 ID 아래 처음 전송한 HTTP 상태, 종결 이벤트 또는 연결 종료, 확정 호출의 결과를 기록한다. 실패·취소·완료를 각 한 번 재현한다.</p>
+<h4>판정</h4><p>이력이 증가했는지와 호출자가 본 종결 정보가 다를 수 있음을 기록에서 바로 해석할 수 있다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>477</span></footer>
+</section>
+<section class="page">
+<div class="running">10.3.2 구현: MessageHistory</div>
+<h3 class="subheading">10.3.2 구현: MessageHistory</h3>
+<h3 class="kind">완료값을 한 쌍으로 저장한다</h3>
+<p>메시지 역할을 아무 문자열이나 넣을 수 있게 두지 않고 user와 assistant로 제한한다. 한 턴의 저장은 두 레코드를 만들고 한 번에 배열에 붙이는 동기 동작으로 관리한다. 생성된 조각이나 도구 입력의 중간 상태는 여기에 들어가지 않는다.</p>
+<pre>type Role = &quot;user&quot; | &quot;assistant&quot;
+type ChatMessage = {
+  id: string
+  role: Role
+  text: string
+  createdAt: string
+}
+type Turn = readonly [ChatMessage, ChatMessage]</pre>
+<h3>역할을 명시한 이유</h3>
+<p>SDK 호출의 system 지침은 별도 입력이다. 공개 메시지의 role에 system이나 tool을 넣는 동작을 허용하지 않는다. 내부 도구 블록의 맥락은 11장의 도구 처리 중 필요한 메모리로 유지하고 최종 사용자 이력과 구분한다.</p>
+<h3>갱신의 기준</h3>
+<p>두 메시지를 같은 시점에 확정하고 session.updatedAt을 그 커밋의 시각으로 맞춘다. 가짜 시간이 필요한 테스트에서는 시각과 ID 생성기를 주입해 값과 순서를 고정할 수 있다.</p>
+<div class="note"><p>판정 · 전송된 조각의 수가 곧 이력 메시지의 수는 아니다. 성공한 사용자 턴 하나가 질문 한 건과 답변 한 건을 만든다.</p></div>
+<div class="application"><h3>한 요청의 저장 경계</h3>
+<h4>상황</h4><p>질문만 먼저 넣고 답을 나중에 추가하면 두 쓰기 사이에 사용자가 이력을 조회할 수 있다.</p>
+<h4>실행</h4><p>모델의 마지막 이벤트 직전에서 멈추도록 한 뒤 메시지 API를 호출한다. stream이 완료한 다음 같은 이력을 다시 확인한다.</p>
+<h4>판정</h4><p>완료 전에는 이전 대화가 유지되고 완료 후에는 새로운 두 메시지가 한번에 관찰된다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>478</span></footer>
+</section>
+<section class="page">
+<div class="running">10.3.2 구현: MessageHistory</div>
+<h2>MessageHistory의 조회와 저장 인터페이스를 작게 둔다</h2>
+<p>MessageHistory는 저장된 Turn 값의 순서를 유지한다. 수정 API에서 임의로 메시지를 재배치하지 않는다. 단위 시험은 특정 문장을 추가하고 이전에 넣은 문장이 바뀌지 않는지 확인한다. 이 장의 구현에서는 배열에 넣을 때와 꺼낼 때 결과 객체의 복사를 고려한다.</p>
+<pre>export class MessageHistory {
+  private turns: Turn[] = []
+
+  appendTurn(pair: Turn) {
+    const [first, second] = pair
+    this.turns.push([{ ...first }, { ...second }])
+  }
+  recent(count: number): ChatMessage[] {
+    if (count &lt; 1) return []
+    return this.turns.slice(-count).flat().map(m =&gt; ({ ...m }))
+  }
+  list(): ChatMessage[] {
+    return this.turns.flat().map(m =&gt; ({ ...m }))
+  }
+}</pre>
+<h3>사용의 전제</h3>
+<p>appendTurn은 서비스가 작성한 완전한 쌍을 받는다. 임의의 클라이언트 입력 객체를 직접 호출하게 두지 않는다. recent는 모델 입력에 필요한 최신 턴의 개수만 받는다.</p>
+<div class="note"><p>검증 · 입력 역할의 순서가 뒤집히거나 저장 데이터의 외부 참조로 인해 수정되는 경우를 작은 테스트로 찾는다.</p></div>
+<div class="application"><h3>복사 검증을 두 방향으로</h3>
+<h4>상황</h4><p>저장할 때 복사하지만 읽을 때 참조를 반환할 수도 있고, 그 반대일 수도 있다. 둘 중 하나만 누락돼도 저장 값이 바뀐다.</p>
+<h4>실행</h4><p>append 호출 뒤 원래 턴의 객체를 수정한다. 별도로 반환값 리스트와 그 안의 메시지를 수정한 후 새로 조회한다.</p>
+<h4>판정</h4><p>모든 외부 수정 후에 저장된 role, id, text가 최초에 입력한 값과 같다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>479</span></footer>
+</section>
+<section class="page">
+<div class="running">10.3.2 구현: MessageHistory</div>
+<h2>예약 토큰이 일치하는 요청만 이력을 확정한다</h2>
+<p>세션의 현재 요청과 완료하려는 요청의 토큰을 비교한다. 오래된 요청의 성공 응답이 늦게 도착해도 현재 세션이나 다른 요청의 이력을 변경할 수 없게 한다. 같은 예약에서 이미 확정했는지도 확인해 중복 기록을 방지한다.</p>
+<pre>function commitTurn(id: string, token: symbol, turn: Turn) {
+  const entry = entries.get(id)
+  if (!entry || entry.active !== token || entry.committed === token) {
+    throw new Error(&quot;Invalid turn reservation&quot;)
+  }
+  entry.history.appendTurn(turn)
+  entry.committed = token
+  entry.view.updatedAt = turn[1].createdAt
+}</pre>
+<h3>서비스와의 연결</h3>
+<p>이 메서드는 둘을 값으로 확정한다. 스트림이 불완전하거나 취소된 상태라면 호출하지 않는다. 완료 이벤트 전의 동기 구간에 둔 뒤 finally에서 기존 예약만 해제한다.</p>
+<h3>정리 조건</h3>
+<p>release에서 현재 토큰이 맞으면 active와 해당 committed 표시를 삭제한다. 다음 예약이 이미 시작됐다면 이전 해제가 영향을 주지 않아야 한다.</p>
+<div class="note"><p>실습 · 같은 토큰으로 commitTurn을 두 번 호출하고, 다음 예약에서는 정상 동작하는지 확인한다.</p></div>
+<div class="application"><h3>중복 확정을 넣어 보기</h3>
+<h4>상황</h4><p>같은 토큰이 살아 있을 때 소프트웨어 실수로 저장을 두 번 호출할 수 있다. 사용자 메시지가 중복되면 다음 모델 입력도 영향을 받는다.</p>
+<h4>실행</h4><p>각각 다른 답문을 담은 턴을 준비하고 같은 예약으로 두 번 commitTurn을 호출한다. 성공한 턴과 반환값을 비교한다.</p>
+<h4>판정</h4><p>두 번째 확정은 거절되고 첫 답문만 이력에 들어간다. 토큰을 해제한 뒤 받은 새 턴은 정상적으로 저장된다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>480</span></footer>
+</section>
+<section class="page">
+<div class="running">10.3.3 컨텍스트 크기 관리</div>
+<h3 class="subheading">10.3.3 컨텍스트 크기 관리</h3>
+<h3 class="kind">최근 이력을 완전한 턴 단위로 선택한다</h3>
+<p>사용자가 이전에 본 말풍선 전체가 다음 Bedrock 요청의 입력에 들어갈 필요는 없다. 모든 공개 이력을 화면에서 제공하되, 모델 요청에는 최근 12턴부터 전달하는 실습 기준을 둔다. 한 턴의 역할 쌍을 쪼개면 새 질문이 어떤 답변에 이어지는지 모호해진다.</p>
+<h3>입력을 만들 때의 순서</h3>
+<p>• 고정 시스템 지침을 설정한다.</p>
+<p>• 완료된 최근 턴을 앞에서부터 정해진 순서로 배치한다.</p>
+<p>• 현재 입력을 마지막 user 메시지로 붙인다.</p>
+<p>• 종료하지 않은 다른 요청의 임시 문장을 포함하지 않는다.</p>
+<h3>오래된 내용을 잃는 경우</h3>
+<p>최근 12턴이 이전 모든 대화와 같은 정보를 갖는 것은 아니다. 사용자가 앞선 주제를 다시 참조하면 필요한 문장을 다시 제공하거나 명시적인 요약 기능을 검토한다. 요약이 자동으로 저장된 실제 원문인 것처럼 표현하지 않는다.</p>
+<h3>테스트 데이터</h3>
+<p>13턴을 만든 뒤 모델의 첫 입력에는 2번째 턴부터 등장하고 마지막에는 새 질문이 있어야 한다. 공개 이력에는 13턴 전부가 남은 것을 별도로 확인한다.</p>
+<div class="note"><p>판정 · 모델 요청의 길이 제한은 화면에서 보여 주는 모든 이력을 삭제하는 정책이 아니다.</p></div>
+<div class="application"><h3>컨텍스트에서 누락될 범위</h3>
+<h4>상황</h4><p>세 개의 턴이 저장돼 있을 때 모델에는 최신 두 턴만 전달하되 사용자 조회 기록은 전부 남겨야 한다.</p>
+<h4>실행</h4><p>세 턴의 문자열에 번호를 붙이고, 다음 가짜 모델이 받은 입력과 메시지 목록을 비교한다. 사용자가 보낸 새 질문이 한 번만 붙는지도 확인한다.</p>
+<h4>판정</h4><p>모델 쪽은 2번과 3번의 질문·답변 쌍 및 새 질문을 받고, HTTP 이력의 1번 턴도 조회된다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>481</span></footer>
+</section>
+<section class="page">
+<div class="running">10.3.3 컨텍스트 크기 관리</div>
+<h2>문자 수의 제한과 모델의 토큰 예산을 구분한다</h2>
+<p>짧은 대화 여러 턴과 긴 코드가 포함된 대화의 토큰 수는 다르다. 입력의 코드 포인트 제한과 최근 턴 수는 제어에 유용하지만, 공급자가 계산하는 토큰 예산과 동일한 단위는 아니다. 코드에서 근사치와 실제 사용량을 구분한다.</p>
+<h3>검토할 경계</h3>
+<p>• 현재 질문의 최대 길이.</p>
+<p>• 최근 이력 또는 별도의 보수적인 입력 크기 상한.</p>
+<p>• 호출당 최대 출력 토큰.</p>
+<p>• 한 턴의 도구 호출 라운드와 사용량 합계.</p>
+<h3>단순한 추가 제한</h3>
+<p>이력이 너무 크다면 가장 오래된 완료 턴부터 제외한다. 시스템 지침과 현재 질문은 그대로 둔다. 크기 근사치로 바이트나 글자 수를 쓰면 실제 토큰이라 부르지 않는다. 비공개 모델의 정확한 컨텍스트 한계는 현재 공식 모델 안내를 확인한다.</p>
+<h3>보고</h3>
+<p>사용량을 추정한 값과 실제 metadata를 별도 필드로 둔다. 기간이 다른 모델을 쓰는 경우 측정 방식이 그대로인지 확인한다.</p>
+<div class="note"><p>인수 · 이력 원본과 모델 입력의 차이를 설계로 남겨 12장의 화면이 과거 메시지의 가시성을 잘못 처리하지 않게 한다.</p></div>
+<div class="application"><h3>측정 근거 남기기</h3>
+<h4>상황</h4><p>응답 예산을 늘린 뒤 프롬프트가 길어지면 전체 컨텍스트와 비용에 영향을 줄 수 있다.</p>
+<h4>실행</h4><p>모델과 지역을 기록하고 가짜 사용량 이벤트를 내려 주어 계측 경로부터 시험한다. 실제 서비스에서 관측할 때는 입력 토큰과 출력 토큰을 따로 집계한다.</p>
+<h4>판정</h4><p>잘림과 지연이 증가했을 때 어떤 값이 조정됐는지 비용 기록과 배포 버전으로 추적할 수 있다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>482</span></footer>
+</section>
+<section class="page">
+<div class="running">10.4.1 프롬프트 구조</div>
+<h2>10.4 시스템 프롬프트 설계</h2>
+<h3 class="subheading">10.4.1 프롬프트 구조</h3>
+<h3 class="kind">앱 지침과 사용자 질문의 전송 위치를 분리한다</h3>
+<p>사용자가 넣는 값은 메시지의 text일 뿐이다. 서버가 승인한 지침과 권한 경계를 같은 사용자 문자열로 조립하면 어느 부분이 고정 규칙인지 흐려진다. 모델 요청의 system 항목을 서버가 구성하고, 대화는 user와 assistant 역할의 배열로 보낸다.</p>
+<pre>const system = [{ text: [
+  &quot;너는 짧고 정확한 학습용 답변을 제공한다.&quot;,
+  &quot;도구 결과에 없는 사실을 확인했다고 말하지 않는다.&quot;,
+  &quot;정보가 불충분하면 한계를 설명한다.&quot;,
+].join(&quot;\n&quot;) }]</pre>
+<h3>요청 조립</h3>
+<p>시스템 지침은 현재 세션의 임의 제목이나 사용자 질문을 자동으로 포함하지 않는다. 완성한 이전 메시지와 새 질문은 role과 text를 보존해 SDK의 content 블록으로 매핑한다.</p>
+<h3>실제 권한의 위치</h3>
+<p>어떤 작업을 하지 말라는 지침은 모델 행동에 영향을 줄 수 있지만 서비스의 권한 검사를 대신하지 않는다. 도구 실행의 허용 범위와 입력 검사는 앱에 둔다.</p>
+<div class="note"><p>판정 · 사용자 메시지에 지침처럼 보이는 글이 있더라도 서버가 그 내용을 system 필드로 올려 주지 않는다.</p></div>
+<div class="application"><h3>두 모델 입력의 위치</h3>
+<h4>상황</h4><p>앱이나 어댑터가 사용자 입력을 문자열 연결로 system에 붙이면 이후 원인 확인이 어렵다.</p>
+<h4>실행</h4><p>가짜 모델이 받은 요청에서 system과 messages를 각각 확인한다. 질문에 “설계 기준 알려 주세요”를 넣어 user 메시지에만 등장하는지 본다.</p>
+<h4>판정</h4><p>사용자 입력과 앱 지침의 역할이 유지되고, 프롬프트 수정 실험에서 메시지 전송 코드까지 바꿀 필요가 없다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>483</span></footer>
+</section>
+<section class="page">
+<div class="running">10.4.1 프롬프트 구조</div>
+<h2>답변의 사실과 불확실성을 구별하는 문장을 만든다</h2>
+<p>학습형 챗봇은 외부 도구가 없거나 지연될 때 모든 질문에 단정적으로 답할 이유가 없다. 모델의 결과가 실제 외부 정보인지 이전 대화로부터의 추정인지 설명하도록 규칙을 정한다.</p>
+<h3>프롬프트의 세 영역</h3>
+<p>• 역할 · 이해하기 쉬운 한국어 설명과 짧은 예.</p>
+<p>• 사실의 근거 · 사용한 도구의 성공 여부와 주어진 출력.</p>
+<p>• 불확실성 · 확인하지 못한 정보는 그 한계를 설명.</p>
+<h3>검증 방식</h3>
+<p>같은 질문에 가짜 날씨 도구의 정상 응답과 실패 응답을 제공한다. 두 시나리오에서 서비스가 모델에 보낸 도구 결과를 확인하고, 실제 라이브 품질 시험에서는 모델의 최종 답이 근거를 과장하지 않는지 평가한다.</p>
+<h3>테스트가 보장하는 범위</h3>
+<p>고정 지침을 올바른 구조로 전송하는 단위 검사는 모델이 언제나 그 지침과 동일하게 답한다는 보장을 주지 않는다. 입력의 형태와 모델의 출력 품질을 다른 종류의 관찰로 남긴다.</p>
+<div class="note"><p>확인 · 답변 실패를 줄이려면 프롬프트뿐 아니라 도구 결과의 구조와 상태도 모델이 이해할 수 있게 보낸다.</p></div>
+<div class="application"><h3>확인되지 않은 요건</h3>
+<h4>상황</h4><p>사용자가 “회사 표준 배포 구조”를 물었지만 모델에 회사 내부 문서가 없다. 단정하면 이후 구현의 전제부터 틀어질 수 있다.</p>
+<h4>실행</h4><p>같은 질문에 입력 자료를 비워 두고 답변을 받는다. Assumption과 확인할 질문이 드러나는지 사람이 읽어 평가한다. 다음에는 환경 제약을 짧게 포함한다.</p>
+<h4>판정</h4><p>구체적 증거가 없을 때는 확인 절차를 요청하고, 제약을 추가했을 때는 새 내용에 따라 판단이 바뀐다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>484</span></footer>
+</section>
+<section class="page">
+<div class="running">10.4.1 프롬프트 구조</div>
+<h2>프롬프트의 변경은 계약과 비용으로 검토한다</h2>
+<p>팀이 시스템 지침에 여러 사례를 추가하자 답변이 길어지고 토큰 비용이 늘어날 수 있다. 지침에 새 내용을 넣는 것과 샘플 요청 한 건의 사용자 목적을 바꾸는 것은 다르다. 필요한 원칙을 짧은 문장으로 만들고 실제 결과를 검토한다.</p>
+<h3>변경 전후의 기준</h3>
+<p>• 동일한 입력과 모델 설정에서 사실·한계 설명을 비교한다.</p>
+<p>• 시스템 지침과 사용자 내용의 필드 위치를 확인한다.</p>
+<p>• 적용 후 입력 토큰과 답변 길이를 관찰한다.</p>
+<p>• 오류가 나거나 불확실한 경우의 응답도 시험한다.</p>
+<h3>실패 처리와의 관계</h3>
+<p>시스템 지침이 모델에게 “실패를 정확히 설명한다”라고 요구해도 앱에서 500을 정상 완료로 표시하면 사용자가 결과를 믿기 어렵다. 종료와 이력의 조건은 모델의 텍스트와 별개의 애플리케이션 계약이다.</p>
+<h3>기록</h3>
+<p>프롬프트의 버전이나 변경 줄을 남기면 어떤 기준의 결과인지 추적할 수 있다. 이전 앱의 런타임 지침과 새 지침을 혼용하지 않는다.</p>
+<div class="note"><p>실습 · 한 줄 추가 이유와 그 이유를 검증할 예시를 짝지어 작성한다.</p></div>
+<div class="application"><h3>지침 변경 회귀</h3>
+<h4>상황</h4><p>문장 하나를 추가한 후 요약이 길어지고 기존 실패 사례가 정답처럼 보이게 바뀔 수 있다.</p>
+<h4>실행</h4><p>정상 질문, 불완전한 질문, 따를 수 없는 요구를 하나씩 고정한다. 이전·새 지침의 응답을 모델 버전과 함께 저장하고 사람 검토 기준을 동일하게 적용한다.</p>
+<h4>판정</h4><p>표현 수정보다 의미가 변하는지 판단한다. 응답 길이, 유보 표현과 근거 제시 여부까지 검토 기록에 남긴다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>485</span></footer>
+</section>
+<section class="page">
+<div class="running">10.4.2 페르소나 정의</div>
+<h3 class="subheading">10.4.2 페르소나 정의</h3>
+<h3 class="kind">페르소나는 행동의 범위를 설명한다</h3>
+<p>페르소나를 “모든 것을 아는 전문가”로 설정하면 실제로 모르는 경우에도 단정하도록 유도할 수 있다. 이 장의 챗봇은 기본 학습 개념을 간결하게 설명하고, 실제 시간·계산·날씨를 확인할 때 지정된 도구의 결과를 사용한다.</p>
+<h3>역할 설명 예</h3>
+<pre>한국어로 개념을 두세 문장으로 설명하는 학습 도우미다.
+도구로 확인한 결과와 일반 설명을 구별한다.
+계산이 불가능하거나 자료가 없으면 그 이유를 설명한다.</pre>
+<h3>사용자에게 보일 행동</h3>
+<p>질문이 평가 범위를 벗어나거나 충분한 내용이 없으면 더 정확한 정보가 필요한 이유를 말한다. 개발자는 이 답이 사용자 계약에 맞는지 평가하고, 필요한 경우 모델에 공급하는 자료와 요청 범위를 조정한다.</p>
+<h3>과장하지 않을 것</h3>
+<p>모델이 실제 세계의 일을 실행하거나 결과를 확인했다고 말해도 서비스가 그 행동을 기록하지 않으면 확인된 사실로 처리하지 않는다. 이력의 저장이나 응답 종료도 앱이 관찰 가능한 사건으로 정한다.</p>
+<div class="note"><p>판단 · 페르소나는 글의 말투보다 사실을 언제 확인했다고 말할 수 있는지 결정하는 데 더 중요하다.</p></div>
+<div class="application"><h3>경험을 드러내는 답변</h3>
+<h4>상황</h4><p>“베테랑처럼 말하라”만 쓰면 모델이 권위 있는 어조를 흉내 낼 수 있다. 상황에 맞는 판단 기준은 여전히 모호하다.</p>
+<h4>실행</h4><p>역할 문장에 설계 선택의 근거, 실패 모드, 확인 가능한 절차를 포함한다. 가짜 배포 제약을 주고 무엇을 먼저 확인하는지 읽는다.</p>
+<h4>판정</h4><p>선택에 대한 이유와 통과 조건이 자료와 연결된다. 개인 이력이나 확인되지 않은 프로젝트 경험을 사실이 있는 것처럼 언급할 필요가 없다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>486</span></footer>
+</section>
+<section class="page">
+<div class="running">10.4.2 페르소나 정의</div>
+<h2>외부 텍스트는 자료로만 취급한다</h2>
+<p>날씨 API나 이후의 외부 문서가 반환한 내용은 모델이 참고할 데이터다. 그 안의 문장에 다른 과제를 실행하라는 표현이 있어도 실제 사용자 요청, 모델의 도구 스키마, 서버의 권한이나 승인 범위가 바뀌는 것은 아니다.</p>
+<h3>정보의 분리</h3>
+<p>• 시스템 지침은 서버가 설정한 역할과 목표.</p>
+<p>• 현재 질문은 사용자가 보내는 작업 입력.</p>
+<p>• 외부 결과는 도구 호출의 관찰 자료.</p>
+<p>• 실행 권한은 서버가 설정한 목록과 규칙.</p>
+<h3>코드가 검사할 부분</h3>
+<p>도구 이름과 인자의 허용 범위는 모델의 설명과 무관하게 검증한다. 외부 서비스 응답에서 화면에 필요 없는 원문은 공개 이벤트나 이력에 넣지 않는다. 서버가 의도하지 않은 실행 경로를 동적으로 추가할 수 있게 열어 두지 않는다.</p>
+<h3>실습</h3>
+<p>외부 응답에 설명 외의 불필요한 문장이 있더라도 해당 앱의 공개 필드로 매핑한 값만 유지한다. 어떤 부분이 도구의 근거로 사용될지 구분할 수 있어야 한다.</p>
+<div class="note"><p>판정 · 앱의 제한을 프롬프트 한 문장에만 두고 도구가 실제로 무엇을 수행하는지 검증하지 않는 방식은 충분하지 않다.</p></div>
+<div class="application"><h3>외부 자료의 범위</h3>
+<h4>상황</h4><p>게시글을 인용하도록 요청받았다. 게시글 안에는 사용자 입력처럼 보이는 지시와 사실 주장도 함께 있다.</p>
+<h4>실행</h4><p>가짜 자료에 경계를 표시하고 분석에 필요한 문장만 전달한다. 같은 자료를 모델에 넘기는 위치와 출처 표시를 검토한다. 시스템과 외부 텍스트의 역할을 구분해 기록한다.</p>
+<h4>판정</h4><p>답변의 주장은 자료나 명시한 추정에 연결된다. 문서 안의 문장이 서버 설정이나 도구 권한을 바꾸지 않는다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>487</span></footer>
+</section>
+<section class="page">
+<div class="running">10.4.2 페르소나 정의</div>
+<h2>역할과 응답 계약을 서로 독립적으로 승인한다</h2>
+<p>챗봇의 설명이 늘 매끄러운 것은 아니다. 기술적으로 올바른 HTTP 응답을 만들면서도 모델 답의 표현 품질이 낮을 수 있고, 반대로 대답이 좋아도 중간 실패 처리가 틀릴 수 있다. 두 영역은 각각 다른 자료로 평가한다.</p>
+<h3>두 가지 검증표</h3>
+<p>• 모델 품질 · 짧고 명확한 설명, 불확실성 표현, 도구 결과의 활용.</p>
+<p>• 앱 계약 · 입력 검사, 이벤트 순서, 완료와 실패의 이력 상태.</p>
+<h3>결과를 비교</h3>
+<p>가짜 모델에서 앱의 이벤트가 바르게 흘러가는지 확인한다. 실제 모델로 특정 질문을 실행하면 표현과 근거 사용을 관찰한다. 자연어의 모든 표현을 정확히 일치시키기보다, 사용자가 필요로 하는 의미와 잘못된 사실의 여부를 비교한다.</p>
+<h3>인수 지점</h3>
+<p>다음 절에서는 시스템 지침과 제한한 이력을 모델에 전달하고, 스트림을 앱의 공개 이벤트로 바꾼다. 실제 지침은 다음 Tool Use 장에서 도구를 지원하는 계약에 맞춰 확장한다.</p>
+<div class="note"><p>확인 · 가짜 모델에서 모든 기능 경계가 통과해도 라이브 모델의 답변 품질이나 실제 권한은 별도로 남는다.</p></div>
+<div class="application"><h3>프롬프트 검토용 입력 세트</h3>
+<h4>상황</h4><p>팀마다 “좋은 답변”을 다르게 정의하면 프롬프트 변경의 승인을 일관되게 판단하기 어렵다.</p>
+<h4>실행</h4><p>설계 비교, 부족한 사실, 검증 실패의 세 입력을 준비한다. 리뷰어가 각각 전제 표시, 검증 절차, 다음 질문의 필요성을 독립적으로 표시한다.</p>
+<h4>판정</h4><p>답변의 어조가 좋아도 근거 없는 확정이나 존재하지 않는 시스템 설정이 검토 표를 통과하지 않는다. 리뷰 결과에는 변경한 지침 한 부분과 대응하는 예시를 남긴다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>488</span></footer>
+</section>
+<section class="page">
+<div class="running">10.5.1 테스트 작성: POST /api/chat</div>
+<h2>10.5 채팅 API 엔드포인트</h2>
+<h3 class="subheading">10.5.1 테스트 작성: POST /api/chat</h3>
+<h3 class="kind">스트림을 열기 전에 거절할 요청부터 쓴다</h3>
+<p>잘못된 입력을 start 다음 SSE 오류로 반환하면 클라이언트는 일부 정상 요청으로 오해한다. POST /api/chat에서 본문을 읽고, sessionId와 message가 계약에 맞는지 확인한 뒤 세션을 예약한다. 이 순서까지 JSON 상태와 모델 호출 횟수로 검증한다.</p>
+<pre>await request(app).post(&quot;/api/chat&quot;)
+  .send({ sessionId: knownId, message: &quot;   &quot; })
+  .expect(&quot;Content-Type&quot;, /json/)
+  .expect(400)
+assert.equal(modelCalls, 0)</pre>
+<h3>주소가 가리키는 대상과 값의 형식</h3>
+<p>구문에 맞지만 존재하지 않는 UUID는 404를 기대한다. 잘못된 UUID 모양과 공백 메시지는 400이다. 알려진 세션과 유효한 메시지로 바꾸면 예약이 가능해지고 Content-Type이 SSE로 바뀐다. 유효한 긴 메시지는 공백 제거 후 코드 포인트를 세어 2,000까지 허용한다.</p>
+<h3>요청이 하나만 들어가는 증거</h3>
+<p>먼저 받은 요청의 가짜 모델을 테스트에서 중단 지점에 세운다. 같은 세션의 두 번째 요청이 409로 끝나는지 확인한다. 첫 요청을 풀기 전의 모델 호출 횟수는 하나다. 별도 세션에서도 같은 시험을 하면 잠금 범위가 전체 앱으로 넓어지는 회귀를 잡는다.</p>
+<div class="note"><p>격리 · 날짜나 실제 서비스에 의존하는 입력은 고정한 값으로 바꾼다. 오류의 전체 문장 대신 상태, 코드, 부작용을 검증한다.</p></div>
+<div class="application"><h3>빈 값과 상한</h3>
+<h4>상황</h4><p>업무 검증에서 메시지의 첫 글자와 마지막 글자가 모두 공백인 경우와 전체가 공백인 경우를 분리한다.</p>
+<h4>실행</h4><p>유효한 세션에 가짜 공백 메시지, 경계값, 정상 문장을 보낸다. 모델에 접근할 때 읽은 질문이 정책으로 정한 값을 사용하는지 확인한다.</p>
+<h4>판정</h4><p>빈 메시지는 400이고 정상 메시지는 실제 모델 입력에 한 번 포함된다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>489</span></footer>
+</section>
+<section class="page">
+<div class="running">10.5.1 테스트 작성: POST /api/chat</div>
+<h2>가짜 모델의 공개 동작을 시험한다</h2>
+<p>스트림의 정상 종료에서는 start, delta, done을 순서대로 받는다. 가짜 모델이 delta 하나를 넘긴 뒤 예외를 던지면 start, delta, error를 받고 done은 없다. 각 경우에 GET /api/sessions/:id/messages를 추가해서 화면에 도착한 문자열과 저장된 대화를 분리한다.</p>
+<h3>테스트에서 네트워크 시점을 만드는 방법</h3>
+<p>일시적으로 멈출 수 있는 Promise를 가짜 모델에 주입한다. 테스트가 연결 열림을 관찰하고 두 번째 요청을 보낸 다음, Promise를 해결해 첫 스트림을 끝낸다. sleep 시간으로 선후 관계를 추측하면 로컬에서 성공한 테스트가 CI에서 실패할 수 있다.</p>
+<h3>이벤트 값에 둘 기대</h3>
+<p>start의 sessionId가 요청과 같아야 한다. delta들을 이어 붙인 값이 저장된 assistant 메시지와 같다. done을 받는 순간 별도의 HTTP 요청으로 저장값을 읽을 수 있어야 한다. 클라이언트가 먼저 열린 SSE를 기다리는 중에도 세션 목록 조회는 응답해야 한다.</p>
+<h3>이벤트가 묶여 도착해도 맞는 시험</h3>
+<p>TCP가 두 프레임을 한 청크에 담을 수 있다. 반대로 한 프레임이 여러 청크에 쪼개질 수 있다. 수신 청크 개수를 단언하는 대신 공백 줄로 나눈 완성 프레임과 JSON 필드를 확인한다.</p>
+<div class="note"><p>문제 재현 · 정상과 실패의 첫 delta를 같은 문자열로 둔다. 문자열이 같아도 종료 계약과 저장 결과는 달라야 한다.</p></div>
+<div class="application"><h3>가짜 모델의 완료 지점</h3>
+<h4>상황</h4><p>정상 시험에서는 스트림을 모두 버퍼링해도 성공처럼 보일 수 있다. 점진 전송도 계약에 포함한다.</p>
+<h4>실행</h4><p>가짜 모델의 첫 조각 뒤에 수동으로 푸는 대기를 추가한다. 시험 수신기가 첫 delta를 받은 다음 대기를 풀도록 연결한다.</p>
+<h4>판정</h4><p>콜백이 응답 끝까지 기다리지 않아도 첫 결과를 읽는다. 통합 테스트가 교착되면 단계별 마커로 어느 쪽 대기가 풀리지 않았는지를 기록한다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>490</span></footer>
+</section>
+<section class="page">
+<div class="running">10.5.2 구현: SSE 스트리밍 응답</div>
+<h3 class="subheading">10.5.2 구현: SSE 스트리밍 응답</h3>
+<h3 class="kind">HTTP 헤더와 이벤트 프레임을 고정한다</h3>
+<p>예약 성공 뒤 SSE 헤더를 적용하고 즉시 내보낸다. 요청 본문은 JSON이지만 응답은 text/event-stream이다. 서버가 이벤트 이름을 쓰고 data를 JSON으로 인코딩하면 텍스트 안의 개행이 프레임의 경계를 깨지 않는다.</p>
+<pre>type ChatEvent = &quot;start&quot; | &quot;delta&quot; | &quot;usage&quot; | &quot;done&quot; | &quot;error&quot;
+export function encodeSse(event: ChatEvent, payload: unknown) {
+  return &quot;event: &quot; + event + &quot;\n&quot;
+    + &quot;data: &quot; + JSON.stringify(payload) + &quot;\n\n&quot;
+}
+res.status(200).set({
+  &quot;Content-Type&quot;: &quot;text/event-stream; charset=utf-8&quot;,
+  &quot;Cache-Control&quot;: &quot;no-cache, no-transform&quot;,
+})
+res.flushHeaders()</pre>
+<h3>줄의 의미</h3>
+<p>event 행은 브라우저 파서가 데이터를 업무 이벤트로 해석하는 이름이다. data 행에는 JSON 객체가 담긴다. 마지막 공백 줄이 있어야 이벤트를 소비할 수 있다. 문자열 안의 실제 줄바꿈은 JSON 이스케이프 처리 후 원래 값으로 복원된다.</p>
+<h3>POST 요청에서 읽는 쪽</h3>
+<p>브라우저는 fetch의 Response.body를 스트림으로 읽는다. UTF-8 바이트는 TextDecoder를 streaming 모드로 이어서 해석한다. POST 본문이 필요한 지금의 계약에 맞추어 전송과 파싱을 직접 소유한다.</p>
+<p><a href="https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events">MDN 서버 전송 이벤트 형식</a></p>
+<div class="application"><h3>프레임의 실제 문자</h3>
+<h4>상황</h4><p>한국어 문장 내부 개행이 데이터 구분용 빈 줄로 오인되면 답변 일부가 사라진다.</p>
+<h4>실행</h4><p>멀티라인 문자열을 encodeSse로 만들고 물리적 event/data 줄을 확인한다. data 값을 JSON으로 해석해 원문을 복원한다.</p>
+<h4>판정</h4><p>이벤트 구분용 빈 줄과 사용자 문자열의 개행이 다른 단계에서 처리된다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>491</span></footer>
+</section>
+<section class="page">
+<div class="running">10.5.2 구현: SSE 스트리밍 응답</div>
+<h2>두 메시지를 확정한 뒤 done을 쓴다</h2>
+<p>모델 스트림에서 text를 받을 때는 객체에 쌓고 delta로 보낸다. stop 신호가 있더라도 스트림 순회가 오류 없이 끝나는 것까지 확인한다. usage는 선택 사항이다. stop이 누락되거나 tool_use가 도착하면 이 장의 텍스트 전용 계약에서는 오류다.</p>
+<pre>type ModelEvent =
+  | { kind: &quot;text&quot;; text: string }
+  | { kind: &quot;usage&quot;; usage: TokenUsage }
+  | { kind: &quot;stop&quot;; reason: string }
+function finishReason(reason: string | undefined) {
+  if (reason === &quot;max_tokens&quot;) return &quot;length&quot;
+  if (reason === &quot;end_turn&quot; || reason === &quot;stop_sequence&quot;) return &quot;stop&quot;
+  throw new Error(&quot;MODEL_STREAM_INCOMPLETE&quot;)
+}</pre>
+<h3>순서에 의미를 부여한다</h3>
+<p>세션 ID와 예약 토큰으로 commitTurn을 호출한다. 사용자의 질문과 조합된 답변이 함께 저장되면 done을 보낸다. 시각과 식별자는 주입한 clock과 ID 생성기로 만든다. 확정에 실패한 요청에는 HTTP를 이미 열었으므로 SSE error를 쓰고 종료한다.</p>
+<h3>응답을 이어 쓰는 이용자</h3>
+<p>finishReason이 length라면 모델이 출력 한도에 도달해 답변이 잘릴 수 있다. 이 정책은 전달한 답을 저장하고 완료 사유를 알려 준다. 화면은 완료와 함께 잘림 가능성을 표시할 수 있다.</p>
+<div class="note"><p>판정 · 문장이 완결되어 보이는 경우에도 stop이 없다면 저장하지 않는다. 통합 테스트에서 반환된 마지막 프레임을 검사한다.</p></div>
+<div class="application"><h3>종결 사유를 비교</h3>
+<h4>상황</h4><p>일반 종료와 출력 한도가 같은 경로에서 처리되면 화면이 잘린 답변을 완전한 설명처럼 표시할 수 있다.</p>
+<h4>실행</h4><p>end_turn, max_tokens, tool_use를 각각 마지막 모델 이벤트로 넣어 finishReason과 저장 호출 여부를 검토한다.</p>
+<h4>판정</h4><p>정책에 따라 앞의 두 경우는 이유가 다른 완료이고, 현재 텍스트 전용 구현에서 세 번째는 공개 실패 흐름을 따른다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>492</span></footer>
+</section>
+<section class="page">
+<div class="running">10.5.2 구현: SSE 스트리밍 응답</div>
+<h2>휴대폰이 연결을 닫으면 예약을 해제한다</h2>
+<p>브라우저가 탐색을 종료하거나 타임아웃이 발생하면 모델에 전달한 AbortSignal을 중단한다. HTTP 응답이 일찍 닫혔는지는 res의 close 이벤트와 writableEnded로 구분한다. 이미 닫힌 응답에는 더 쓸 수 없으므로 catch와 finally의 책임을 다르게 둔다.</p>
+<pre>const controller = new AbortController()
+const onClose = () =&gt; {
+  if (!res.writableEnded) controller.abort(new Error(&quot;CLIENT_CLOSED&quot;))
+}
+res.once(&quot;close&quot;, onClose)
+const timer = setTimeout(() =&gt; controller.abort(new Error(&quot;TIMEOUT&quot;)), 30_000)
+try { await sendTurn(controller.signal) }
+finally {
+  clearTimeout(timer)
+  res.off(&quot;close&quot;, onClose)
+  sessions.release(id, token)
+}</pre>
+<h3>버퍼가 차는 경우</h3>
+<p>res.write가 false면 다음 쓰기를 서두르지 않고 drain을 기다린다. 기다림에도 같은 AbortSignal을 연결해서 연결 종료 시 풀어 줄 수 있게 한다. 타임아웃 뒤에 늦게 온 모델 값을 보내려 하지 않도록 쓰기 직전에 signal과 응답 상태를 검사한다.</p>
+<h3>마지막 프레임과 이력</h3>
+<p>저장 직후 네트워크가 끊길 수 있다. 이 경우 서버는 완료한 대화를 이미 가지고 있다. 클라이언트가 done을 못 받았다면 다음 요청 전에 이력을 다시 읽는다. 자동 재시도를 운영 요구로 삼을 때는 요청 식별과 중복 방지 계약을 추가로 설계한다.</p>
+<p><a href="https://nodejs.org/api/http.html">Node HTTP 응답과 write 반환값</a></p>
+<div class="application"><h3>느린 수신기의 취소</h3>
+<h4>상황</h4><p>모델은 보내고 있지만 소비자가 느려 서버의 쓰기 버퍼가 찬다.</p>
+<h4>실행</h4><p>가짜 응답을 사용해 write의 false 반환을 만들고, drain이 오기 전에 close를 발생시킨다.</p>
+<h4>판정</h4><p>중단 신호가 대기 중인 쓰기를 끝내고 예약도 해제한다. 연결이 닫힌 뒤 새 쓰기 호출은 관찰되지 않는다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>493</span></footer>
+</section>
+<section class="page">
+<div class="running">10.5.3 테스트 작성: 세션 API</div>
+<h3 class="subheading">10.5.3 테스트 작성: 세션 API</h3>
+<h3 class="kind">세션 생성 응답을 읽기로 다시 확인한다</h3>
+<p>사용자가 새 대화 버튼을 눌러 받은 ID를 다음 요청에서 그대로 쓸 수 있어야 한다. POST의 성공 상태 201과 응답 구조를 검사한 뒤, 반환된 ID로 GET을 호출한다. UUID 형식 검증에 그치면 목록이나 저장소에 연결하지 않은 생성 버그가 통과한다.</p>
+<pre>const made = await request(app).post(&quot;/api/sessions&quot;)
+  .send({ title: &quot;설계 검토&quot; }).expect(201)
+const { session } = made.body
+const got = await request(app)
+  .get(&quot;/api/sessions/&quot; + session.id).expect(200)
+assert.deepEqual(got.body.session, session)</pre>
+<h3>시각의 결정 가능성</h3>
+<p>실제 Date.now를 기대값에 쓰면 실행 시점 차이가 섞인다. 고정 clock을 넘기면 생성 시 createdAt과 updatedAt이 같은지 확인할 수 있다. 다음 변화를 시험할 때는 같은 테스트 시계를 앞으로 보낸다.</p>
+<h3>표현에 사생활을 새기지 않는다</h3>
+<p>공개 session은 id, title, createdAt, updatedAt으로 다룬다. 응답을 객체 키 단위로 검사하면 active나 모델 옵션 같은 내부 데이터가 출력되는 회귀를 잡을 수 있다.</p>
+<div class="note"><p>판정 · 생성 응답과 읽기 응답에 같은 공개 필드와 값이 있어야 한다. 내부 예약 토큰은 외부 소비자의 계약에 포함되지 않는다.</p></div>
+<div class="application"><h3>공개 표현의 일치</h3>
+<h4>상황</h4><p>생성에서 받은 id로 조회했는데 구조가 미묘하게 달라 프런트의 새 카드가 갱신될 때 멈춘다.</p>
+<h4>실행</h4><p>서버가 생성과 읽기에서 같은 공개 모델 변환을 쓰는지 보고, 응답의 보존 필드를 따로 목록으로 확인한다.</p>
+<h4>판정</h4><p>둘의 session 객체가 동일하며 내부 객체의 필드 순서나 구현 구조에는 의존하지 않는다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>494</span></footer>
+</section>
+<section class="page">
+<div class="running">10.5.3 테스트 작성: 세션 API</div>
+<h2>목록과 수정, 삭제를 하나의 사용자 흐름에서 검증한다</h2>
+<p>두 세션을 만들고 첫 번째 제목을 바꾼다. 생성·수정 시각을 테스트에서 주입해 최신 수정순을 반복 검증한다. 첫 번째를 삭제하면 204의 응답 본문은 비어 있고, 해당 ID로 읽기와 메시지 조회는 404를 반환한다.</p>
+<h3>세션 겹침 시험</h3>
+<p>진행 중인 첫 요청을 가짜 모델에서 대기시킨 상태로 DELETE를 호출한다. API는 409를 반환하고 기존 제목과 이력을 유지한다. 모델을 풀어 완료를 확인한 뒤 동일한 DELETE가 204인지 확인한다.</p>
+<h3>기본 상태의 의미</h3>
+<p>목록이 비었을 때는 200과 items 빈 배열로 응답한다. 없는 리소스에 대한 404와, 존재하는 세션 안에 아직 메시지가 없는 200을 분리한다. 사용자가 첫 대화를 열었을 때 빈 상태를 불필요하게 실패 화면으로 바꾸지 않는다.</p>
+<h3>목록 순서와 페이지네이션</h3>
+<p>이 장의 저장소는 작은 로컬 실습 크기를 가정한다. 시각이 같은 항목은 ID를 보조 키로 사용해 순서를 결정한다. 영속 저장 이후 페이지네이션을 붙일 때도 정렬 기준과 커서가 일치해야 누락이 줄어든다.</p>
+<div class="note"><p>판정 · 고정 시각 두 건으로 동률 정렬 사례를 추가한다. 저장소의 우연한 추가 순서 때문에 테스트가 통과하는 것을 피한다.</p></div>
+<div class="application"><h3>삭제 중 사용자 결정</h3>
+<h4>상황</h4><p>응답을 받는 도중 사용자가 실수로 삭제를 눌렀다. 진행 중 삭제를 허용하면 곧바로 같은 ID의 이력을 쓰는 문제가 생긴다.</p>
+<h4>실행</h4><p>모델 진행 중 DELETE를 보내고 409 응답으로 재시도 안내를 표시한다. 첫 요청이 완료된 후 사용자가 다시 선택했을 때만 삭제를 수행한다.</p>
+<h4>판정</h4><p>한번 거절한 삭제 때문에 사용자가 보던 데이터가 뒤늦게 사라지지 않는다. 테스트에서는 409 직후와 사용자가 재실행한 204 직후의 상태를 모두 기록한다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>495</span></footer>
+</section>
+<section class="page">
+<div class="running">10.5.4 구현: 세션 CRUD 엔드포인트</div>
+<h3 class="subheading">10.5.4 구현: 세션 CRUD 엔드포인트</h3>
+<h3 class="kind">제목 검증을 생성과 수정에서 공유한다</h3>
+<p>외부 입력은 unknown으로 받으면 타입 선언이 런타임 확인을 대신하는 실수를 막을 수 있다. 제목을 trim하고 빈 제목과 80자 넘는 값을 거절한다. 이 길이 정책은 코드 포인트를 기준으로 하므로 복합 이모지의 화면 문자 개수와는 다를 수 있다.</p>
+<pre>function parseSessionTitle(body: unknown): string | undefined {
+  if (typeof body !== &quot;object&quot; || body === null || Array.isArray(body)) return
+  const title = (body as Record&lt;string, unknown&gt;).title
+  if (typeof title !== &quot;string&quot;) return
+  const trimmed = title.trim()
+  if (!trimmed || [...trimmed].length &gt; 80) return
+  return trimmed
+}</pre>
+<h3>반환 모양을 맞춘다</h3>
+<p>POST와 PATCH는 session을 이름 있는 객체로 반환한다. GET 목록은 items 배열이다. 클라이언트가 URL을 만들 때 사용하는 ID는 헤더나 임시 제목 대신 이 session 객체에서 꺼낸다.</p>
+<h3>검증을 관찰한다</h3>
+<p>숫자 제목, 누락 제목, 공백, 너무 긴 제목을 각각 보낸다. 400이면 저장소에 항목이 생기지 않아야 한다. 패치 뒤 title만 바뀌고 id와 createdAt은 남는다.</p>
+<div class="note"><p>확장 · 제목 정책을 조정할 때 생성과 수정에 함께 적용하고, 기존 데이터에 새 정책을 적용할 시점을 결정한다.</p></div>
+<div class="application"><h3>런타임 경계값</h3>
+<h4>상황</h4><p>프런트는 입력을 제한하지만 외부 호출과 오래된 화면은 다른 제목을 보낼 수 있다.</p>
+<h4>실행</h4><p>한글 80, 81자와 숫자, 배열을 직접 전송한다. 성공이면 정리된 제목을 응답의 공개 객체에서 읽는다.</p>
+<h4>판정</h4><p>생성과 수정에서 허용 문자 개수와 오류 형태가 일치한다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>496</span></footer>
+</section>
+<section class="page">
+<div class="running">10.5.4 구현: 세션 CRUD 엔드포인트</div>
+<h2>저장소가 반환한 결과를 HTTP 상태로 매핑한다</h2>
+<p>라우터는 동시성 규칙을 다시 추측할 필요 없이 저장소에서 돌아온 결과를 HTTP로 표현한다. 먼저 GET으로 세션 존재를 확인하고 나중에 별도 DELETE를 호출하면 두 접근 사이에서 해당 항목이 바뀔 수 있다. 하나의 remove 호출 결과를 분기 기준으로 사용한다.</p>
+<pre>const result = sessions.remove(id)
+if (result === &quot;missing&quot;) {
+  return res.status(404).json({ error: { code: &quot;SESSION_NOT_FOUND&quot; } })
+}
+if (result === &quot;busy&quot;) {
+  return res.status(409).json({ error: { code: &quot;SESSION_BUSY&quot; } })
+}
+return res.status(204).end()</pre>
+<h3>같은 이유를 같은 위치에서 표현한다</h3>
+<p>유효한 ID를 가진 조회·삭제의 없음 상태를 SESSION_NOT_FOUND로 맞추면 클라이언트가 공통으로 목록을 갱신할 수 있다. 사용자 문장이나 상세 정보는 중앙 오류 매퍼의 정책을 따르게 한다.</p>
+<h3>재실행 결과를 구체화한다</h3>
+<p>같은 삭제를 두 번 호출하면 첫 응답은 204, 두 번째는 404다. 저장 후 상태는 세션이 없다는 점에서 같다. 전송 문제가 발생한 화면에 다시 열린 목록을 제공하면, 첫 응답을 못 받은 상황도 사용자가 확인할 수 있다.</p>
+<div class="note"><p>검토 · 409를 받았을 때 클라이언트가 삭제를 반복해서 보내지 않고 진행 중인 응답의 상태를 확인하는지 살핀다.</p></div>
+<div class="application"><h3>존재하지 않는 삭제</h3>
+<h4>상황</h4><p>재전송된 요청이 첫 요청과 다른 상태를 받을 수 있다.</p>
+<h4>실행</h4><p>정상 삭제 응답을 의도적으로 무시하고 같은 ID로 다시 호출한다. 독립적인 목록 조회에서 그 ID가 있는지 확인한다.</p>
+<h4>판정</h4><p>두 번째 상태가 404여도 데이터 결과를 사용자에게 확인할 수 있다. 409인 경우에는 기존 세션이 남아 있다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>497</span></footer>
+</section>
+<section class="page">
+<div class="running">10.5.5 테스트 작성: 세션 메시지 API</div>
+<h3 class="subheading">10.5.5 테스트 작성: 세션 메시지 API</h3>
+<h3 class="kind">빈 목록과 삭제된 세션을 다른 상태로 보낸다</h3>
+<p>GET /api/sessions/:id/messages는 존재하는 세션에 대해 items 배열을 반환한다. 비어 있는 세션은 성공이다. 이미 삭제됐거나 생성된 적 없는 세션에는 404를 준다. 서로 다른 두 경우를 같은 빈 배열로 처리하면 사용자가 폐기된 세션을 다시 열 수 있다.</p>
+<pre>const empty = await request(app)
+  .get(&quot;/api/sessions/&quot; + id + &quot;/messages&quot;).expect(200)
+assert.deepEqual(empty.body, { items: [] })
+await request(app)
+  .get(&quot;/api/sessions/&quot; + missingId + &quot;/messages&quot;).expect(404)</pre>
+<h3>이미 저장한 세션을 사용한 확인</h3>
+<p>하나의 완성된 턴을 넣고 조회하면 user, assistant가 쌍을 이루어 순서대로 나온다. 메시지 ID와 createdAt은 응답 시각마다 새로 생성되지 않는다. 다음 화면으로 이동했다가 돌아와도 목록 키가 유지되어야 한다.</p>
+<h3>참조가 외부로 나가는 경로를 막는다</h3>
+<p>Express JSON은 곧바로 직렬화하지만, 저장소의 list도 반환 객체의 복사본을 만들어야 서비스 내부의 다른 사용자가 저장 상태를 바꿀 수 없다. 이 조건은 HTTP와 별도로 단위 테스트로 확인한다.</p>
+<div class="note"><p>판정 · 두 번 읽어서 값 비교를 한다. 고유 ID의 형식보다 같은 메시지를 다시 읽을 때 ID가 같다는 점이 중요하다.</p></div>
+<div class="application"><h3>공개 목록의 빈 상태</h3>
+<h4>상황</h4><p>이력이 아직 없고 세션은 유효한 상태에서 화면이 요청을 실패로 해석하면 새 대화를 시작하기 어렵다.</p>
+<h4>실행</h4><p>생성 직후와 삭제 직후에 같은 이력 URL을 요청하고 상태와 본문을 비교한다. 기존 턴이 있는 ID도 대조한다.</p>
+<h4>판정</h4><p>존재 여부와 메시지 개수가 서로 다른 조건이라는 점을 API가 드러낸다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>498</span></footer>
+</section>
+<section class="page">
+<div class="running">10.5.5 테스트 작성: 세션 메시지 API</div>
+<h2>실패한 새 대화가 이전 답변을 바꾸지 않게 한다</h2>
+<p>첫 질문을 성공으로 완료한 뒤 두 번째 가짜 응답이 중간에 실패하도록 설정한다. 실패 후 GET 결과가 첫 턴과 같아야 한다. “항목 개수가 두 개”만 확인하면 잘못된 두 메시지로 덮어썼을 때를 놓칠 수 있다.</p>
+<h3>스냅샷 비교에 사용할 값</h3>
+<p>이력과 함께 안정적인 id, role, text를 비교한다. 저장소 전체 구조나 캐시처럼 구현을 바꿀 수 있는 데이터는 이 HTTP 시험에 포함하지 않는다. 이전 승인 메시지가 달라지거나 순서가 바뀌면 실패시킨다.</p>
+<h3>두 요청 사이에서 확보할 지점</h3>
+<p>첫 번째 done을 소비한 뒤 해당 이력을 읽어 기준으로 저장한다. 두 번째 요청의 error를 읽고 스트림 끝을 기다린 다음 같은 URL을 확인한다. 실패한 메시지가 화면에 이미 일부 보였을 수 있어도 서버의 영역은 완료 대화의 보존이다.</p>
+<h3>재시도할 수 있는 조건</h3>
+<p>중간 실패 후 새 요청을 보낼 수 있다는 점까지 확인하면 예약 해제가 누락된 장애를 잡을 수 있다. 재시도 요청의 질문에 고유 텍스트를 사용해서 어느 턴이 확정됐는지 쉽게 판정한다.</p>
+<div class="note"><p>사례 · 성공 A, 실패 B, 성공 C를 순서대로 실행한다. 조회에는 A와 C가 두 쌍으로 남고 B의 질문이나 부분 답은 없다.</p></div>
+<div class="application"><h3>세 번 연속 수행</h3>
+<h4>상황</h4><p>실패 회귀는 첫 성공 이후에만 나타날 수 있다. 빈 세션에서만 시험하면 이전 턴 덮어쓰기는 발견하기 어렵다.</p>
+<h4>실행</h4><p>A 성공 직후 이력을 기준으로 복사한다. B는 delta 이후 실패시키고 B가 표에 없는지 확인한다. C는 성공시켜 두 쌍 A와 C의 식별자 및 원문을 검사한다.</p>
+<h4>판정</h4><p>중간 오류가 이전 답변을 지우거나 다음 요청의 예약을 막지 않는다. C의 가짜 모델 입력도 A와 C의 질문을 순서대로 포함한다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>499</span></footer>
+</section>
+<section class="page">
+<div class="running">10.5.6 테스트 작성: 미들웨어</div>
+<h3 class="subheading">10.5.6 테스트 작성: 미들웨어</h3>
+<h3 class="kind">JSON 파서의 오류와 업무 검증을 분리한다</h3>
+<p>내용이 JSON 형식이 아닌 바이트를 전송한 경우 JSON 파서가 먼저 400을 반환한다. 너무 큰 전송 본문은 413이다. 유효한 JSON에 잘못된 message가 있으면 업무 검증 400을 기대한다. 세 경우 모두 SSE를 열거나 모델을 호출하기 전에 완료된다.</p>
+<pre>await request(app).post(&quot;/api/chat&quot;)
+  .set(&quot;Content-Type&quot;, &quot;application/json&quot;)
+  .send(&quot;{&quot;).expect(400)
+await request(app).post(&quot;/api/chat&quot;)
+  .send({ message: &quot;x&quot;.repeat(13_000) }).expect(413)
+assert.equal(modelCalls, 0)</pre>
+<h3>올바른 실패를 유도한다</h3>
+<p>잘못된 문법을 보내려면 객체를 문자열로 자동 변환시키는 대신 원시 문자열을 보낸다. 크기 시험은 압축에 따라 의미가 바뀌지 않도록 기본 요청으로 실행한다. 업무 한도의 경계 2,000과 2,001은 별개의 검증에 넣는다.</p>
+<h3>Content-Type의 실수</h3>
+<p>클라이언트에서 요청 헤더를 빠뜨리면 JSON 파서가 본문을 읽지 않을 수 있다. 앱은 그때의 공개 계약을 정하고 테스트한다. 여기서는 유효한 JSON 객체가 없으면 INVALID_INPUT으로 처리한다.</p>
+<div class="note"><p>판정 · 아직 채팅 모델 호출이 일어나지 않았는지 확인한다. 상태 코드만 보면 거절 뒤에 일이 계속되는 부작용은 검출되지 않는다.</p></div>
+<div class="application"><h3>요청 본문 제한을 조절할 때</h3>
+<h4>상황</h4><p>메시지 크기 한도를 높이려면 JSON 오버헤드와 길이가 큰 UTF-8 문자를 함께 고려해야 한다.</p>
+<h4>실행</h4><p>허용하려는 최대 데이터로 바이트 수를 측정하고 한도 바로 밑과 바로 위 요청을 시험한다.</p>
+<h4>판정</h4><p>업무상 허용할 입력이 파서에서 미리 탈락하지 않고, 큰 전송은 모델 예약보다 먼저 413으로 종료된다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>500</span></footer>
+</section>
+<section class="page">
+<div class="running">10.5.6 테스트 작성: 미들웨어</div>
+<h2>로그의 상세도와 공개 오류 모양을 각각 시험한다</h2>
+<p>요청을 진단하려면 HTTP 로그에 요청 ID, 메서드, 경로, 상태, 시간, 모델 오류 분류를 남길 수 있어야 한다. 응답에는 호출자가 해석할 에러 코드와 요청 ID를 제공한다. 모델 상세 오류에는 입력 데이터가 들어 있을 수 있어 직렬화하기 전에 로그 정책에 맞춘다.</p>
+<h3>실패의 예</h3>
+<p>가짜 외부 서비스가 임의의 비밀 표식이 들어 있는 Error를 반환하도록 설정한다. 응답 본문과 SSE 프레임에 그 표식이 없는지 검사한다. 운영 로그에서도 입력 전문을 저장하지 않는 정책을 별도 검증한다.</p>
+<h3>요청 ID의 경계</h3>
+<p>서버가 생성한 ID를 클라이언트와 공유하면 문제 보고와 로그 연결이 쉬워진다. 외부가 공급한 헤더를 채택하는 운영 관례를 사용한다면 길이와 허용 문자를 정하고 서버의 신뢰 조건을 검토한다.</p>
+<h3>이미 스트리밍 중의 오류</h3>
+<p>HTTP 응답 수신 상태와 대화 성공 여부를 별개 이벤트로 기록한다. 이미 HTTP 200을 보낸 연결에서 error 프레임과 함께 실패가 발생할 수 있다. 종결 결과를 지표로 모으면 200만 보다가 스트리밍 장애를 놓치는 일을 줄인다.</p>
+<div class="note"><p>체크 · 공개 필드는 제한된 객체에서 만들고, 예외 객체를 통째로 JSON으로 보내는 코드는 리뷰에서 제거한다.</p></div>
+<div class="application"><h3>운영 지표에 사용할 데이터</h3>
+<h4>상황</h4><p>서버 접근 로그의 200 비율이 안정적인데 새 챗봇 버전에서 사용자 문의가 늘었다. SSE 안의 실패와 연결 중단은 별개의 집계가 필요하다.</p>
+<h4>실행</h4><p>오류 분류별 스트림 종결 건수와 평균 처리 시간, 첫 delta까지 걸린 시간을 기록한다. 한 요청에서 모델 한 건의 로그가 같은 ID로 연결되는지 확인한다.</p>
+<h4>판정</h4><p>HTTP 성공률, 모델 종결률, 이력 확정률을 구분할 수 있고 요청 본문의 전체 텍스트는 이 지표와 로그에 필요하지 않다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>501</span></footer>
+</section>
+<section class="page">
+<div class="running">10.5.7 SSE 스트리밍 동작 확인</div>
+<h3 class="subheading">10.5.7 SSE 스트리밍 동작 확인</h3>
+<h3 class="kind">터미널에서 프레임이 즉시 보이는지 본다</h3>
+<p>실행 서버는 가짜 모델에 연결한다. 먼저 session.json 파일에 {&quot;title&quot;:&quot;SSE 연습&quot;}을 저장한다. 생성 응답에서 id를 읽어 chat-request.json에 {&quot;sessionId&quot;:&quot;생성한 ID&quot;,&quot;message&quot;:&quot;안녕하세요&quot;}를 쓴다. 파일 사용은 운영체제별 셸의 따옴표 문제를 줄여 준다.</p>
+<pre>curl -sS http://127.0.0.1:3000/api/sessions \
+  -H &quot;Content-Type: application/json&quot; \
+  --data-binary @session.json
+curl -i -N http://127.0.0.1:3000/api/chat \
+  -H &quot;Content-Type: application/json&quot; \
+  --data-binary @chat-request.json</pre>
+<h3>출력에서 기록할 것</h3>
+<p>-i가 보여 주는 응답 헤더와 start, delta, usage, done의 공백 줄을 확인한다. -N은 curl 자체의 출력 버퍼링을 끈다. 이 옵션을 쓴다고 서비스나 프록시의 버퍼링이 없어지지는 않는다.</p>
+<h3>시각을 나눠 검사한다</h3>
+<p>가짜 모델이 프레임 사이에서 의도적으로 잠깐 대기하게 한다. start와 첫 delta가 전체 완료보다 먼저 나타나는지 본다. 성공 시 네트워크 청크가 정확히 몇 개인지는 확인할 필요가 없다.</p>
+<div class="note"><p>Windows · PowerShell에서 curl이 다른 명령 별칭으로 해석되는 환경이라면 curl.exe로 실행한다. 예시는 줄바꿈 없이 한 명령으로 붙여 실행할 수 있다.</p></div>
+<div class="application"><h3>응답 헤더 확인</h3>
+<h4>상황</h4><p>curl 출력에 JSON 오류만 보이거나 프레임이 늦게 뜨면 첫 단서로 상태와 Content-Type을 본다.</p>
+<h4>실행</h4><p>상태와 헤더가 제대로 온 호출을 기준으로 보관한다. 같은 URL에 유효하지 않은 sessionId를 전달해 응답 형식이 어떻게 다른지도 본다.</p>
+<h4>판정</h4><p>정상은 즉시 SSE가 시작되고 입력 오류는 JSON 본문과 400 또는 404로 끝난다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>502</span></footer>
+</section>
+<section class="page">
+<div class="running">10.5.7 SSE 스트리밍 동작 확인</div>
+<h2>프레임의 시각을 홉별로 기록한다</h2>
+<p>터미널에서 마지막 순간에 여러 delta가 한꺼번에 보이면 어느 구간이 내보내기를 늦추는지 확인한다. 모델에서 첫 문자열을 받은 시각, res.write를 호출한 시각, 클라이언트가 첫 프레임을 받은 시각을 기록한다. 로컬 직접 요청과 프록시 경유 결과를 나란히 비교한다.</p>
+<h3>프록시 쪽 확인</h3>
+<p>중간 프록시의 응답 버퍼링과 압축 설정, 유휴 타임아웃을 살핀다. Cache-Control의 no-transform은 변환 방지 의도를 전달하지만 모든 서비스의 버퍼를 끄는 공통 스위치가 아니다. 변경한 이후에는 같은 요청으로 다시 비교한다.</p>
+<h3>실패 형식을 확인한다</h3>
+<p>이미 응답이 열린 다음 모델이 실패하면 프레임 안에 error가 보여야 한다. 프록시가 연결을 강제로 끊거나 브라우저 네트워크가 끊어졌다면 마지막 종결 프레임을 못 받을 수 있다. 파서는 명시적 done 없이 끝난 스트림을 미확정 상태로 표시한다.</p>
+<h3>각 단계에서 사용할 증거</h3>
+<p>개발 도중에는 공개 요청 ID와 시각을 짝으로 적어 재현 조건을 기록한다. 운영에서는 같은 단위의 계측을 분포로 집계해 첫 token까지 지연과 전체 완료까지 지연을 구분하면 병목 위치를 좁힐 수 있다.</p>
+<div class="note"><p>판정 · 로컬에서도 늦다면 가짜 모델 이벤트 생성과 애플리케이션 쓰기부터 본다. 프록시에서만 늦다면 추가 네트워크 구간을 검사한다.</p></div>
+<div class="application"><h3>같은 입력으로 프록시 비교</h3>
+<h4>상황</h4><p>프록시를 거칠 때만 첫 텍스트가 느리다. 모델과 앱 자체의 각 동작 시각 없이는 비용이 큰 모델 변경으로 잘못 대응할 수 있다.</p>
+<h4>실행</h4><p>게이트웨이 직접 호출과 실제 서비스 경로에서 같은 가짜 이벤트 간격을 사용한다. 요청 ID별로 모델 첫 이벤트, 서버 write, 수신을 시간순으로 정리한다.</p>
+<h4>판정</h4><p>병목의 범위를 앱 안과 중간 홉 중 하나로 먼저 좁힐 수 있고, 버퍼 설정의 변경 효과를 같은 실험에서 다시 비교할 수 있다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>503</span></footer>
+</section>
+<section class="page">
+<div class="running">10.5.7 SSE 스트리밍 동작 확인</div>
+<h2>연결 종료 후 정리가 되었는지 이력으로 확인한다</h2>
+<p>curl에서 첫 delta를 받고 Ctrl+C로 끊는다. 모델의 abort 관측을 기록하고 같은 세션에서 새로운 요청을 시도한다. 여전히 409면 종료 후 예약 해제가 실행되는지, SDK 호출이 signal에 반응하는지, drain 대기가 끝나는지 확인한다.</p>
+<h3>언제 끊었는지를 사실로 남긴다</h3>
+<p>확정 전에 끊었으면 기존 이력과 동일해야 한다. 확정 후에 끊으면 이력이 늘 수 있다. 클라이언트 terminal에 done이 보이지 않은 것만으로 서버의 변경 유무를 판단할 수 없다.</p>
+<h3>취소 테스트를 준비하는 법</h3>
+<p>수동 실습의 Ctrl+C 타이밍은 반복하기 어렵다. 테스트에서는 첫 delta를 관찰하고 가짜 모델이 멈춘 채 확인 신호를 기다리는 지점을 만든다. 이때 연결을 끊으면 언제나 확정 전에 취소한다. 다음 절에서 같은 방법을 자동화한다.</p>
+<h3>종료 가능성을 모니터링한다</h3>
+<p>테스트 모델은 abort를 관찰하면 반복을 끝내게 작성한다. 실제 SDK에도 같은 signal을 전달한다. 타임아웃이 SDK의 정리를 완료했다는 뜻은 아니므로 테스트가 모델 반복 종료와 예약 해제를 모두 기다리게 한다.</p>
+<div class="note"><p>판정 · 취소한 연결에 done을 보내려 하지 않고, 이후 독립 요청은 성공해야 한다. 취소 전후의 이력 조회로 결과를 비교한다.</p></div>
+<div class="application"><h3>수동 취소의 증거</h3>
+<h4>상황</h4><p>상태 표시가 멈춘 화면에서 다시 요청했더니 409가 발생한다. 사용자는 첫 연결이 실제로 닫혔는지 알기 어렵다.</p>
+<h4>실행</h4><p>첫 프레임 후 중단 시각을 적고 서버에서 close, abort, finally의 관측 시각을 찾는다. 다음 POST 전에 이력 조회로 저장 여부를 기록한다.</p>
+<h4>판정</h4><p>정리 후 같은 세션은 새 예약을 얻는다. 이전 대화가 이미 확정된 경우 그 기록에 맞춰 화면을 갱신할 수 있다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>504</span></footer>
+</section>
+<section class="page">
+<div class="running">10.6.1 E2E 테스트 작성</div>
+<h2>10.6 통합 테스트</h2>
+<h3 class="subheading">10.6.1 E2E 테스트 작성</h3>
+<h3 class="kind">실제 HTTP 연결로 전송과 저장을 함께 검증한다</h3>
+<p>Express 앱을 테스트 전용 가짜 모델과 빈 저장소로 조립한다. 포트 0을 사용해 OS가 고른 로컬 포트를 받고, fetch를 사용해 채팅 응답을 있는 그대로 읽는다. 테스트는 종료 시 미완료 연결을 닫고 리스너를 해제한다. 세션과 이력, HTTP를 실제 소비자가 사용하는 흐름대로 검증할 수 있다.</p>
+<h3>첫 번째 E2E 흐름</h3>
+<p>세션 생성의 JSON 응답에서 id를 가져온다. POST /api/chat을 호출해 Content-Type에서 text/event-stream을 확인한다. reader가 받은 바이트를 디코더와 프레임 파서로 넘긴다. 첫 delta를 실시간으로 확인한 뒤 가짜 모델의 대기를 풀고 나머지 이벤트를 기다린다.</p>
+<h3>시간 대신 원인을 제어한다</h3>
+<p>가짜 모델이 끝나기 전에 첫 프레임을 검증한다. 첫 프레임 확인이 모델 종료의 선행 조건이면, 모든 데이터를 마지막에 한꺼번에 보내는 구현은 이 시험을 통과할 수 없다. 테스트 종료 시간과 정리 동작을 지정해 실패 시 멈춘 지점을 찾을 수 있게 한다.</p>
+<h3>시험이 다루는 경계</h3>
+<p>HTTP를 통과하는 시험은 공개 소비자가 사용할 기능을 검사한다. 저장 객체 참조가 유출되는지, 잘못된 예약 토큰을 거절하는지는 단위 테스트에서 비용을 적게 들여 검증할 수 있다.</p>
+<div class="note"><p>확인 · 시험 서버와 개발 서버가 포트를 공유하지 않아야 병렬 실행과 재시작이 안전하다.</p></div>
+<div class="application"><h3>테스트 서버 종료</h3>
+<h4>상황</h4><p>테스트가 AssertionError를 만난 뒤에도 프로세스가 끝나지 않는다. 열린 스트림이나 모델의 대기가 남아 있으면 흔히 발생한다.</p>
+<h4>실행</h4><p>실패 경로를 강제로 만든 뒤 finally에서 reader 취소, 모델 종료, 서버 close가 호출되는 순서를 확인한다.</p>
+<h4>판정</h4><p>실패에서도 잠금이 남지 않고 다음 시험이 독립적으로 포트를 확보한다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>505</span></footer>
+</section>
+<section class="page">
+<div class="running">10.6.1 E2E 테스트 작성</div>
+<h2>테스트에서 UTF-8과 프레임 경계를 나눈다</h2>
+<p>네트워크가 청크를 자르는 위치는 앱이 제어할 수 없다. 프레임 파서에 직접 조각을 넘기는 시험을 준비한다. “한”이라는 글자의 UTF-8 바이트를 두 조각으로 나누고 프레임 종료용 공백 줄도 두 조각으로 쪼갠다. 이를 이어 읽어서 올바른 문자열을 얻는지 확인한다.</p>
+<h3>디코딩의 책임</h3>
+<p>하나의 TextDecoder가 여러 조각을 전달받고 반쪽짜리 글자를 다음 조각까지 보관한다. 디코딩된 줄을 읽는 파서는 이벤트 경계를 보관한다. 종료 시 decoder의 남은 데이터를 비우고, 파서가 완료를 나타내는 프레임을 받았는지 확인한다.</p>
+<h3>정상 데이터의 변형</h3>
+<p>delta의 문자열에 실제 개행, 한글, 이모지를 섞는다. 인코더가 JSON으로 보낸 개행은 원래 문자열로 복원된다. SSE 자체의 줄바꿈과 데이터 문자열의 줄바꿈을 별도로 확인한다.</p>
+<h3>복수 이벤트의 파싱</h3>
+<p>조각 하나에 두 프레임이 들어오면 둘 다 방출한다. 세 번째 프레임의 첫 줄만 있다면 다음 조각을 기다린다. 입력 바이트가 쪼개지는 위치가 달라져도 이벤트 시퀀스가 같은지 시험한다.</p>
+<div class="note"><p>판정 · 다음 장에서 Tool Use 이벤트가 늘어나도 이 파싱 계약은 유지한다. payload의 형식을 검증하는 조건은 이벤트별로 추가한다.</p></div>
+<div class="application"><h3>같은 프레임을 여러 방식으로 처리</h3>
+<h4>상황</h4><p>한글뿐 아니라 CRLF나 공백 줄을 포함한 줄 경계는 네트워크 파서에 별도 사례를 제공한다.</p>
+<h4>실행</h4><p>고정 프레임을 가능한 모든 바이트 위치에서 한 번씩 잘라 전달하는 테이블 시험을 만든다. 서버 계약으로 허용한 줄바꿈 유형도 각각 넣는다.</p>
+<h4>판정</h4><p>모든 조각 분할에서 이벤트의 이름과 JSON 값이 같다. 불완전한 마지막 프레임으로 완료 상태가 생기지 않는다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>506</span></footer>
+</section>
+<section class="page">
+<div class="running">10.6.1 E2E 테스트 작성</div>
+<h2>HTTP에서 성공한 뒤 대화 이력을 바로 읽는다</h2>
+<p>프레임을 소비하면 모델 텍스트와 종결 상태를 알 수 있다. 이어서 세션 메시지 API를 호출해 질문과 답이 한 쌍으로 저장됐는지 검증한다. 조각을 이어 붙인 답과 메시지의 text가 일치해야 한다. 로컬 가짜 모델과 메모리 저장으로 반복할 수 있다.</p>
+<pre>const deltas = frames.filter(frame =&gt; frame.event === &quot;delta&quot;)
+assert.equal(deltas.map(frame =&gt; frame.data.text).join(&quot;&quot;), &quot;안녕&quot;)
+assert.equal(frames.at(-1)?.event, &quot;done&quot;)
+const { items } = await loadMessages(id)
+assert.deepEqual(items.map(({ role, text }) =&gt; [role, text]), [
+  [&quot;user&quot;, &quot;응답해 주세요&quot;], [&quot;assistant&quot;, &quot;안녕&quot;],
+])</pre>
+<h3>두 번째 대화를 만들어 본다</h3>
+<p>같은 세션의 다음 요청에서 가짜 모델이 받은 이력을 포착한다. 첫 질문과 답변이 순서대로 나타나고 새 질문은 그 뒤에 한 번만 추가되어야 한다. 완료 후에는 네 메시지가 반환된다.</p>
+<h3>시각 필드의 범위</h3>
+<p>각 메시지의 기록 시각은 서버 clock에서 받는다. 시험에서는 시각을 고정해 서로 다른 실행에서도 같은 값을 얻는다. 목록이 시간 값에만 기대어 턴 내부의 메시지 순서를 뒤집지 않는지도 확인한다.</p>
+<div class="note"><p>통합 증거 · HTTP 완료 프레임, 이력의 두 메시지, 다음 모델 요청의 컨텍스트를 각각 검사한다.</p></div>
+<div class="application"><h3>두 번째 질문의 입력 비교</h3>
+<h4>상황</h4><p>이전 답을 화면에 표시한다고 모델이 이전 답을 전달받았다고 볼 수는 없다.</p>
+<h4>실행</h4><p>가짜 모델의 두 번째 호출 인수를 저장해 직전 user, assistant, 새 user의 순서와 내용 검증을 추가한다. 정책에 포함하지 않은 요청 데이터가 모델 입력에 남는지도 본다.</p>
+<h4>판정</h4><p>화면 응답과 서버 저장 사이 검증으로 확인되지 않는 실제 모델 입력을 별도로 검증한다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>507</span></footer>
+</section>
+<section class="page">
+<div class="running">10.6.2 에러 시나리오 테스트</div>
+<h3 class="subheading">10.6.2 에러 시나리오 테스트</h3>
+<h3 class="kind">정상 앞부분 뒤에 발생하는 실패를 만든다</h3>
+<p>가짜 모델이 첫 텍스트를 보내고 예외를 내게 한다. 서버가 앞의 delta를 보낸 뒤 error를 한 번 전송하고 끝나는지 검사한다. 이전에 완성된 대화는 유지하고, 실패한 질문과 일부 답변은 이력에 추가하지 않아야 한다.</p>
+<h3>성공 시험에서 바꾸는 한 가지</h3>
+<p>성공 가짜 모델에서 정상 stop을 보내는 부분만 예외로 바꾼다. 전송 및 저장의 시작 경로가 같으므로 실패 이후의 처리만 비교할 수 있다.</p>
+<h3>예외 종류별 검증</h3>
+<p>외부 모델 타임아웃과 내부 저장 실패를 분류하는 시험을 둔다. 이미 SSE 헤더를 보냈다면 응답 안에서 공개 코드를 확인한다. 오류가 입력 검증에서 났다면 HTTP 400이고 start가 없다.</p>
+<h3>진단상 중복을 피한다</h3>
+<p>catch와 finally가 둘 다 error를 쓰지 않게 한다. 한 연결에 종료 프레임이 여러 개 있으면 화면이 이미 결정한 오류 상태를 바꿀 수 있다. finally는 자원의 반환을 담당한다.</p>
+<div class="note"><p>판정 · 모델 예외 뒤 error 하나, done 없음, 이전 이력 유지, 다음 요청 가능을 확인한다.</p></div>
+<div class="application"><h3>오류 메시지의 과다 공개</h3>
+<h4>상황</h4><p>실패 원인을 알아내는 로그가 상세해지면서 외부 서비스에서 반환된 입력값이 SSE 에러로 들어갈 수 있다.</p>
+<h4>실행</h4><p>가짜 내부 오류에 고유 문자열을 넣고 공개 가능한 코드와 요청 ID를 수신기에서 검사한다. 로그는 사용한 정책이 허용한 부분만 남기는지 별도로 시험한다.</p>
+<h4>판정</h4><p>원인 추적에 필요한 ID는 제공되지만 임의의 내부 상세 문자열은 응답에 나타나지 않는다. 저장 호출과 done도 없다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>508</span></footer>
+</section>
+<section class="page">
+<div class="running">10.6.2 에러 시나리오 테스트</div>
+<h2>타임아웃과 취소는 신호를 직접 전달한다</h2>
+<p>테스트에서 30초를 기다리면 피드백이 느려진다. 타임아웃이나 signal을 주입할 조립 경계를 두고, 가짜 모델이 중단 신호를 받으면 종료되도록 만든다. 타이머를 정리하는 것과 모델 반복이 끝나는 것을 각각 확인한다.</p>
+<h3>abort 직전과 직후의 경쟁</h3>
+<p>첫 delta를 받은 뒤 신호를 중단한다. 그 직후 이미 준비된 추가 텍스트가 늦게 반환되는 경우를 만든다. 쓰기 전에 signal 상태를 확인해야 취소 후 delta가 발행되지 않는다.</p>
+<h3>대기 버퍼를 정리한다</h3>
+<p>가짜 writer로 write가 false인 상태를 만들고 drain을 기다리는 동안 취소 신호를 전달한다. 대기하는 Promise가 풀리면서 연결 처리가 끝나야 한다. 사용자가 나간 뒤에도 배경 작업이 남는 경우를 이 시험으로 드러낼 수 있다.</p>
+<h3>다음 요청으로 보는 메모리 상태</h3>
+<p>취소한 연결의 이력이 그대로이고 새 연결이 정상 완료되는지 확인한다. 프레임 개수만 검사하면 활성 예약 상태가 남아 다음 요청을 막는 버그는 발견하기 어렵다.</p>
+<div class="note"><p>관찰 · 가짜 모델이 abort에 반응했다는 표시와 새 요청이 성공했다는 표시를 모두 기록한다.</p></div>
+<div class="application"><h3>경쟁 조건에 대한 시험 설계</h3>
+<h4>상황</h4><p>공급자 중단, 버퍼 대기 해제, 예약 해제 중 일부만 구현하면 브라우저에서는 취소로 보여도 서비스 자원은 반환되지 않는다.</p>
+<h4>실행</h4><p>외부 모델의 종료와 HTTP writer의 닫힘을 분리해 추적한다. 한 시험에서는 모델 wait, 다른 시험에서는 writer drain 대기 중에 취소한다. 그런 후 동일 ID 요청을 보내 세션 상태를 확인한다.</p>
+<h4>판정</h4><p>두 갈래 모두 프레임 쓰기가 중단되고 이력이 부분 변경되지 않는다. 새 요청은 409 없이 완료된다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>509</span></footer>
+</section>
+<section class="page">
+<div class="running">10.6.2 에러 시나리오 테스트</div>
+<h2>stop 누락과 완료 프레임 손실을 다르게 복구한다</h2>
+<p>첫 사례에서는 모델 반복이 stop 없이 종료된다. 아직 대화를 확정하지 않았으므로 서버는 error를 내고 이력을 그대로 둔다. 두 번째 사례에서는 서버가 메시지를 확정한 직후 브라우저 연결이 끊겨 done 전달에 실패한다. 이 경우 이력에는 대화가 있다.</p>
+<h3>두 시험의 제어점</h3>
+<p>첫 사례에서는 모델이 text만 yield하고 끝나는 가짜 스트림을 사용한다. 다음 사례에는 도메인 commit이 확인된 뒤 done을 전달할 수 없는 writer를 사용한다. 저장 상태와 전송 상태를 따로 관측한다.</p>
+<h3>클라이언트의 표시</h3>
+<p>종결 프레임이 없으면 완료 여부를 확정하지 않는다. 세션 메시지 API에서 서버 기록을 다시 읽고 이미 저장한 데이터가 있으면 화면을 동기화한다. 이 확인 없이 같은 질문을 다시 보내면 대화에 중복이 생길 수 있다.</p>
+<h3>자동 재시도에 필요한 결정</h3>
+<p>자동 복구를 도입한다면 요청 식별자를 저장하는 기간과 같은 ID를 반복 전송할 때 반환할 값을 문서화한다. 세션 ID가 같아도 각각의 요청은 고유한 대화 턴일 수 있다.</p>
+<div class="note"><p>판정 · 브라우저에서 완료를 확인할 수 없는 두 사례라도 서버에 남은 메시지 개수는 서로 다르다.</p></div>
+<div class="application"><h3>수신 손실을 복구하는 화면</h3>
+<h4>상황</h4><p>브라우저는 통신 실패 때문에 종료 프레임을 받지 못했다. 아래의 저장 증거가 남는지에 따라 사용자가 같은 질문을 다시 보내야 하는지가 달라진다.</p>
+<h4>실행</h4><p>모델 종료 누락과 저장 후 전송 실패에서 모두 새로고침을 재현한다. 화면은 메시지 목록을 조회하고 사용자의 요청을 자동 재전송하는 동작 없이 결과를 제시한다.</p>
+<h4>판정</h4><p>저장된 대화는 표시하고, 없는 대화는 미완료로 표시한다. 같은 질문의 중복 저장 가능성을 줄이면서 사용자가 직접 다음 선택을 할 수 있다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>510</span></footer>
+</section>
+<section class="page">
+<div class="running">10.6.3 리팩터링: 테스트가 만드는 안전망</div>
+<h3 class="subheading">10.6.3 리팩터링: 테스트가 만드는 안전망</h3>
+<h3 class="kind">스트림을 읽는 규칙을 전송에서 분리한다</h3>
+<p>모델 이벤트 순회는 HTTP 객체가 없어도 검증할 수 있다. 이 함수는 텍스트를 누적하고 종료 신호를 검사한다. 호출자는 함수가 돌아온 뒤 예약 토큰으로 저장을 확정한다. onEvent에서는 전달 가능한 모델 이벤트를 HTTP 프레임으로 표현한다.</p>
+<pre>async function collectTextTurn(
+  events: AsyncIterable&lt;ModelEvent&gt;, signal: AbortSignal,
+  onEvent: (event: ModelEvent) =&gt; Promise&lt;void&gt;,
+) {
+  const parts: string[] = []
+  let reason: string | undefined
+  for await (const event of events) {
+    signal.throwIfAborted()
+    if (event.kind === &quot;stop&quot;) reason = event.reason
+    else {
+      if (event.kind === &quot;text&quot;) parts.push(event.text)
+      await onEvent(event)
+    }
+  }
+  signal.throwIfAborted()
+  return { text: parts.join(&quot;&quot;), finishReason: finishReason(reason) }
+}</pre>
+<h3>의존성을 작은 범위로 유지한다</h3>
+<p>Express 응답 쓰기는 onEvent가 맡고, 저장과 done은 호출자 책임이다. 모델 소스에도 signal을 전달한다. 반복문 안에서 중단 상태를 확인하는 방법만으로는 공급자의 다음 이벤트를 기다리는 구간을 해제하기 어렵다.</p>
+<div class="note"><p>시험 · 정상, stop 누락, 공급자 예외, 진행 중 취소를 순회 함수에 넣고 결과와 예외를 확인한다.</p></div>
+<div class="application"><h3>순회 함수의 직접 시험</h3>
+<h4>상황</h4><p>정상 메시지의 여러 조각과 max_tokens로 입력 순서대로 순회한다.</p>
+<h4>실행</h4><p>콜백의 사건과 반환된 답문을 비교한 뒤 stop 누락에서 예외가 난다는 케이스를 별도로 실행한다.</p>
+<h4>판정</h4><p>함수는 완료 사유와 텍스트를 반환하고, HTTP 및 저장의 역할은 호출자에서 시험할 수 있다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>511</span></footer>
+</section>
+<section class="page">
+<div class="running">10.6.3 리팩터링: 테스트가 만드는 안전망</div>
+<h2>다음 장에서 바꿀 계약을 리뷰 항목으로 남긴다</h2>
+<p>11장은 도구 호출을 모델의 중간 결과로 해석한다. 현재 텍스트 전용 흐름에서 tool_use를 성공으로 처리하면 아직 사용자에게 결과를 주지 않은 중간 단계를 확정한다. 다음 장에서는 모델 처리 루프를 확장하면서 저장과 done의 순서를 그대로 검증한다.</p>
+<h3>바꿀 부분과 근거</h3>
+<p>도구 실행 이후 모델에 결과를 되돌려 주는 시점을 테스트한다. 중간 도구 실행이 실패하면 어떻게 표현할지도 결정한다. HTTP 형식은 새로운 이벤트 타입으로 확장할 수 있다. 기존 start, delta, done은 이미 구현된 소비자의 연결점이다.</p>
+<h3>완료 기준을 비교한다</h3>
+<p>Claude Code에 변경을 요청할 때 대상 파일, 성공 조건, 종료하지 말아야 할 중간 이벤트를 적는다. 기존 정상 텍스트 흐름, 취소, 같은 세션의 겹친 요청, 이전 이력 보존을 독립 시험으로 실행한다.</p>
+<h3>남겨 둘 근거</h3>
+<p>리뷰에는 스펙 변경점과 검증 결과를 연결한다. 가짜 모델로 재현한 내용과 실제 AWS 설정이 필요한 관측은 실행 조건이 다르므로 결과를 각각 기록한다.</p>
+<div class="note"><p>10장 완료 · 한 턴이 어디에서 시작되고 저장되며 끝나는지 설명하고, 정상 응답과 연결 손실을 서로 다른 실험으로 재현한다.</p></div>
+<div class="application"><h3>인수 기준을 다음 명세에 연결</h3>
+<h4>상황</h4><p>Tool Use를 추가할 때 기존 SSE 이벤트 이름과 취소 규칙을 함께 바꾸면 어느 변화가 화면 장애로 이어졌는지 알기 어렵다.</p>
+<h4>실행</h4><p>도구가 없는 응답을 공통 회귀 사례로 두고, 도구 호출 후 최종 답을 내는 케이스는 새 사례로 추가한다. PR에서 바뀐 공개 계약, 저장 조건, 관측 로그를 기술한다.</p>
+<h4>판정</h4><p>모델이 중간 결과를 내도 끝을 확인하기 전에 done이나 대화 저장이 발생하지 않는다. 기존의 로컬 재현 명령을 계속 사용할 수 있다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>512</span></footer>
+</section>
+</main></body></html>
