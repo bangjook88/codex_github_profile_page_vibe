@@ -1,0 +1,874 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>클로드코드 마스터 — 12장 챗봇 프론트엔드 개발</title><style>
+@page { size:A4; margin:0 }
+* { box-sizing:border-box }
+body { margin:0; font:10pt/1.67 "Noto Sans CJK KR", sans-serif; color:#18272e; word-break:keep-all; overflow-wrap:anywhere }
+.page { width:210mm; min-height:297mm; padding:17mm 22mm 19mm; position:relative; break-after:page }
+.page:last-child { break-after:auto }
+.running { font-size:9.5pt; font-weight:700; color:#275c58; border-bottom:1px solid #b9cfca; padding-bottom:3mm; margin-bottom:7mm }
+h1,h2,h3 { color:#123a39; line-height:1.32; margin:0 }
+h1 { font-size:24pt; letter-spacing:-.65pt; margin-bottom:5mm }
+h2 { font-size:19pt; letter-spacing:-.35pt; margin-bottom:4mm }
+h1 + h2 { font-size:15pt }
+h3 { font-size:11.5pt; margin:4.8mm 0 1.5mm }
+p { margin:0 0 3.15mm }
+.lead { font-weight:600; color:#254845 }
+.note { background:#eaf3f0; border-left:2pt solid #317e75; padding:3mm 4mm; margin:4mm 0 }
+.note p:last-child { margin-bottom:0 }
+.note strong { display:block; color:#134d47; margin-bottom:1mm }
+table { width:100%; border-collapse:collapse; margin:3mm 0 4mm; font-size:10pt }
+th,td { padding:1.65mm 2.1mm; text-align:left; vertical-align:top; border-bottom:1px solid #ccdbd8 }
+th { background:#eaf3f0; color:#184d48 }
+td:first-child { color:#184d48; font-weight:600 }
+ol,ul { margin:0 0 3mm; padding-left:6mm }
+li { margin-bottom:1.5mm }
+code { font-family:"DejaVu Sans Mono","Noto Sans CJK KR",monospace; font-size:10pt; color:#154b5d }
+footer { position:absolute; bottom:10mm; left:22mm; right:22mm; display:flex; justify-content:space-between; color:#3e615f; border-top:1px solid #b9cfca; padding-top:2mm; font-size:9.5pt }
+a { color:#155d68; text-decoration:underline }
+
+pre { margin:3mm 0 4mm; padding:2.5mm 3mm; background:#eef3f4; color:#154555; font:10pt/1.48 "Noto Sans CJK KR", monospace; white-space:pre-wrap; }
+.subheading { font-size:15pt; color:#214c49; margin-bottom:4mm; }
+.kind { margin:3.5mm 0 1mm; }
+
+.application { border-top:1pt solid #b9cfca; padding-top:3mm; margin:4mm 0 0; }
+.application h3 { font-size:14pt; margin:0 0 3mm; color:#123a39; }
+.application h4 { font-size:10pt; color:#275c58; margin:2mm 0 1mm; font-weight:bold; }
+.application p { margin:0 0 2.8mm; }
+.check { background:#eef4f3; border-left:1.5pt solid #317e75; padding:2.7mm 3.5mm; margin:3.8mm 0 0; }
+.check h4 { margin:0 0 1mm; }
+.check p { margin:0 0 1.3mm; }
+.check p:last-child { margin:0; }
+
+body { line-height:1.74 }
+.page p { margin-bottom:3.2mm }
+</style></head>
+<body><main>
+<section class="page">
+<div class="running">12.1.1 기술 스택: Vite + React + TypeScript</div>
+<h1>CHAPTER 12 챗봇 프론트엔드 개발</h1>
+<h2>12.1 React 프로젝트 설정</h2>
+<h3 class="subheading">12.1.1 기술 스택: Vite + React + TypeScript</h3>
+<h3 class="kind">화면의 개발 서버와 앱의 API 계약을 연결한다</h3>
+<p>8장은 요구와 화면을 설계했고 9~11장은 모델 요청, 세션, 여러 도구의 실행을 구현했다. 12장의 브라우저는 기존 JSON 및 SSE 계약을 소비한다. Vite가 개발과 번들을 맡고, React는 세션 선택과 메시지 흐름을 렌더링한다. TypeScript는 앱 내부 값과 외부 입력을 구별하는 경계가 된다.</p>
+<pre>npm create vite@latest chat-web -- --template react-ts
+cd chat-web
+npm install
+npm run dev</pre>
+<h3>환경을 정한다</h3>
+<p>현재 Vite 릴리스가 요구하는 Node 버전을 설치 안내에서 확인하고 잠금 파일을 커밋한다. Vite 개발 서버부터 확인한 뒤 API를 연결한다. 실습에서는 JSON과 SSE 모두 /api 아래 상대 URL을 사용한다. 개발 중에는 Vite 프록시가 로컬 Express로 연결하고, 배포에서는 같은 출처의 라우팅이 이 역할을 맡을 수 있다.</p>
+<h3>환경변수의 공개 범위</h3>
+<p>빌드에 삽입한 VITE_ 접두 변수를 개발자 도구에서 읽을 수 있다. 공개 가능한 API 주소처럼 클라이언트가 알아야 할 값만 사용한다. AWS 자격, 모델 API 인증 비밀, 운영 관측 토큰은 서버에서 관리한다.</p>
+<h3>첫 기준</h3>
+<p>서버를 끈 채로 Vite를 시작해서 페이지가 열리는지 확인한다. 이후 세션 목록 조회를 추가하고 실패 시 안내가 보이는지 검증한다. 텍스트 전송을 붙이기 전에 실패 상태도 렌더링되는 작은 연결을 확보한다.</p>
+<p><a href="https://vite.dev/guide/">Vite 시작하기</a></p>
+<div class="note"><p>완료 조건 · 다른 개발자가 같은 잠금 파일과 명시한 Node 버전으로 실행해 동일한 첫 화면과 API 오류 상태를 관측한다.</p></div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>543</span></footer>
+</section>
+<section class="page">
+<div class="running">12.1.2 Tailwind CSS 설정</div>
+<h3 class="subheading">12.1.2 Tailwind CSS 설정</h3>
+<h3 class="kind">상태 색과 여백을 재사용 가능한 기준으로 지정한다</h3>
+<p>Tailwind CSS 4의 Vite 플러그인 설정을 공식 문서에서 확인한다. 이미 Tailwind 3을 쓰는 프로젝트라면 설정 방식이 다르므로 설치 명령을 섞어 적용하지 않는다. 개발 중에는 메시지 목록, 입력폼, 세션 전환에서 반복되는 여백과 대비를 작은 토큰 집합으로 구성한다.</p>
+<pre>npm install tailwindcss @tailwindcss/vite
+import tailwindcss from &quot;@tailwindcss/vite&quot;
+// vite.config.ts의 기존 React plugins 배열에 tailwindcss()를 추가한다.
+/* src/index.css */
+@import &quot;tailwindcss&quot;;</pre>
+<h3>정보의 우선순위</h3>
+<p>채팅 본문, 제어 버튼, 상태 메시지 중 사용자가 가장 먼저 읽어야 할 요소를 화면에 배치한다. 전송 가능 상태는 실제 disabled 속성으로 표현하고, 오류는 색과 문구를 함께 쓴다. 장식 효과 때문에 긴 메시지 읽기가 어려워지지 않도록 본문 너비를 설정한다.</p>
+<h3>검증에 사용할 예</h3>
+<p>관찰 화면에서 짧은 인사와 길게 줄바꿈되는 기술 설명을 나란히 확인한다. 코드 블록은 가로로 스크롤하도록 두고 전체 페이지에는 가로 스크롤이 생기지 않도록 한다. 모바일에서 키보드가 열린 뒤에도 입력 영역과 마지막 메시지가 함께 보이는지 본다.</p>
+<h3>의존성 경계</h3>
+<p>스타일 클래스와 비동기 로직을 분리한다. 클래스 이름을 조건부로 바꿔도 채팅 요청이 새로 실행되거나 세션을 초기화하지 않아야 한다.</p>
+<p><a href="https://tailwindcss.com/docs/installation/using-vite">Tailwind CSS Vite 설치 가이드</a></p>
+<div class="note"><p>확인 · 상태 표시를 가리킨 색을 없애도 버튼의 접근 가능한 이름과 각 상태의 의미는 사용자에게 남는다.</p></div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>544</span></footer>
+</section>
+<section class="page">
+<div class="running">12.1.3 프로젝트 구조</div>
+<h3 class="subheading">12.1.3 프로젝트 구조</h3>
+<h3 class="kind">화면 요소와 API 상태의 수명을 구분한다</h3>
+<p>MessageList와 MessageInput은 props를 받아 렌더링하고, useSession과 useChat은 네트워크와 상태 전이를 다룬다. SSE 파서는 React 바깥의 모듈에 둔다. 앱의 최상단이 세션 전환과 채팅 훅을 조립하면 컴포넌트를 단순한 입력으로 고립해 검증할 수 있다.</p>
+<pre>src/components/MessageList.tsx
+src/components/MessageInput.tsx
+src/components/ToolResult.tsx
+src/components/MarkdownRenderer.tsx
+src/hooks/useSession.ts
+src/hooks/useChat.ts
+src/services/session-api.ts
+src/services/read-sse.ts
+src/App.tsx</pre>
+<h3>폴더가 바꿀 수 있는 것</h3>
+<p>services는 JSON과 SSE의 외부 형식을 검증한다. hooks는 활성 세션 ID와 요청 세대를 다룬다. components는 렌더링 정책에 책임을 갖고 권한이나 사용량을 계산하지 않는다. 스타일을 교체해도 fetch 경계가 그대로 유지된다.</p>
+<h3>앱의 처음 상태</h3>
+<p>아직 세션을 고르지 않았으면 메시지 영역에 이전 대화를 표시하지 않는다. 사용자가 세션을 고르면 조회한 메시지를 보인다. 목록 조회가 진행될 때와 선택이 없는 때를 구분하면 초기 로딩과 진짜 빈 상태를 명확히 표현할 수 있다.</p>
+<h3>양쪽의 계약 검증</h3>
+<p>TypeScript의 ChatMessage만으로 API JSON이 그 형태라는 사실을 보장할 수 없다. 수신 경계에서 id, role, text, createdAt의 기본 형태를 확인한 다음 컴포넌트까지 전달한다.</p>
+<div class="note"><p>앱 경계 · React 없이 SSE를 시험하고, 서버 없이 메시지 목록을 시험할 수 있으면 실패 원인을 좁히기 쉬워진다.</p></div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>545</span></footer>
+</section>
+<section class="page">
+<div class="running">12.2.1 컴포넌트 설계</div>
+<h2>12.2 채팅 UI 컴포넌트</h2>
+<h3 class="subheading">12.2.1 컴포넌트 설계</h3>
+<h3 class="kind">사용자 질문과 모델 답변의 표현을 작은 타입으로 합의한다</h3>
+<p>완료 이력은 서버가 반환한 id, role, text, createdAt을 갖는다. 진행 중인 내용은 별도의 초안 상태로 둔다. 임시 초안에 실제 서버 메시지의 ID를 미리 꾸며 붙이면 이력 재조회에서 같은 내용이 두 번 보일 수 있다.</p>
+<h3>화면에 표시하는 값</h3>
+<p>MessageList는 messages와 draft를 받는다. 사용자의 질문과 어시스턴트의 답변 사이를 이름과 구조로 구분한다. 로딩 안내의 접근 가능한 상태는 “답변을 받는 중”처럼 의미가 있는 문장으로 제공한다. 모든 delta를 음성 안내로 반복하면 읽기가 어려워질 수 있다.</p>
+<h3>길게 이어지는 기록</h3>
+<p>이미 긴 목록을 스크롤해 읽고 있는 사용자의 위치를 새 delta마다 바닥으로 끌어내지 않는다. 바닥에 가까운 경우 자동 이동하는 정책과 사용자가 선택할 수 있는 최신 항목 이동 동작을 검토한다. 초기에는 정확한 기본 동작을 만들고 실제 사용량이 늘면 성능을 측정한다.</p>
+<h3>새 대화와 서버 이력</h3>
+<p>목록 상태에 “메시지 없음”을 표시할 때 서버가 빈 배열을 반환한 경우와 선택할 세션 자체가 없는 경우를 구분한다. 진행 중 일시적으로 비어 보이는 상태를 정상 빈 화면으로 확정하지 않는다.</p>
+<div class="note"><p>검토 · 성공, 빈 세션, 긴 메시지, 현재 초안을 같은 컴포넌트의 서로 다른 props 조합으로 재현한다.</p></div>
+<div class="application"><h3>완료 이력과 초안의 경계</h3>
+<h4>상황</h4><p>화면에 이미 답변 3개가 있을 때 가짜 모델의 첫 조각을 받고 새로고침한다. 초안과 완료 메시지가 하나인 경우 어떤 메시지가 서버에 있는지 사용자가 읽기 어렵다.</p>
+<h4>실행</h4><p>첫 답변을 쓰는 도중, 서버 done 이후, 이력 재조회 이후 세 시점에서 목록과 초안을 따로 확인한다.</p>
+<h4>판정</h4><p>초안은 렌더링 중 수정되지만 서버 조회의 ID나 이전 대화가 바뀌지 않는다. 재조회에서 같은 답이 두 번 보이지 않는다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>546</span></footer>
+</section>
+<section class="page">
+<div class="running">12.2.2 테스트 작성: MessageList</div>
+<h3 class="subheading">12.2.2 테스트 작성: MessageList</h3>
+<h3 class="kind">관찰 가능한 역할과 텍스트를 검사한다</h3>
+<p>React Testing Library로 목록에 role이 다른 두 메시지를 넣는다. 테스트는 CSS 클래스 이름이나 내부 DOM의 정확한 깊이 대신 사용자가 읽는 문자열과 접근 가능한 이름을 확인한다. 운영에서 한글과 코드가 함께 표시될 수 있으므로 긴 기술 답변 예를 포함한다.</p>
+<pre>render(&lt;MessageList messages={[
+  { id: &quot;u1&quot;, role: &quot;user&quot;, text: &quot;배포를 설명해 줘&quot;, createdAt: when },
+  { id: &quot;a1&quot;, role: &quot;assistant&quot;, text: &quot;단계를 확인해요&quot;, createdAt: when },
+]} draft=&quot;진행 중&quot; /&gt;)
+expect(screen.getByText(&quot;배포를 설명해 줘&quot;)).toBeInTheDocument()
+expect(screen.getByText(&quot;단계를 확인해요&quot;)).toBeInTheDocument()</pre>
+<h3>시험의 순서</h3>
+<p>질문과 답변이 입력 순서대로 나오는지 보고, 비어 있는 목록에서 의도한 안내가 표시되는지 확인한다. 초안이 있을 때 저장된 아이템과 다른 영역에서 볼 수 있도록 테스트를 계획한다. 문자열을 출력하는 초기 구현을 확인한 뒤 Markdown 렌더링으로 확장한다.</p>
+<h3>오류를 잡는 작은 변화</h3>
+<p>id 대신 배열 인덱스를 키로 사용하고 메시지를 수정하는 상황에서 목록의 로컬 상태가 다른 항목으로 이어질 수 있다. UI 테스트의 목적은 키 속성 자체가 아니라 결과가 올바른 메시지에 붙는지 보는 데 있다.</p>
+<div class="note"><p>확인 · 저장된 질문과 초안의 표현을 갈라서, 스트림이 실패했을 때 진행 중인 답변을 완료 메시지로 카운트하지 않는다.</p></div>
+<div class="application"><h3>접근 가능한 읽기 순서</h3>
+<h4>상황</h4><p>질문 카드와 답변 카드에 각각 용도가 있는 이름이 있다. 상태 장식과 본문이 가진 의미를 시각 표현만으로 전달하면 테스트에서도 차이가 드러나지 않는다.</p>
+<h4>실행</h4><p>스크린에서 목록 영역의 이름을 찾은 후 카드 본문이 질문, 답, 작성 중의 순서인지 확인한다. 아이콘을 제거하고 같은 테스트를 실행한다.</p>
+<h4>판정</h4><p>미완성 답변이 새 완료 메시지처럼 읽히지 않으며, 역할 표기와 원문을 계속 찾을 수 있다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>547</span></footer>
+</section>
+<section class="page">
+<div class="running">12.2.3 구현: MessageList</div>
+<h3 class="subheading">12.2.3 구현: MessageList</h3>
+<h3 class="kind">안정적인 ID와 상태 안내로 목록을 조립한다</h3>
+<p>서버가 부여한 메시지 ID를 React key에 사용한다. 그림이나 아이콘이 없이도 두 역할이 읽혀야 한다. 아래 기본 예시는 메시지를 평문으로 표시한다. 이후 MarkdownRenderer로 어시스턴트 본문을 확장해도 메시지 목록이 API를 호출할 필요는 없다.</p>
+<pre>&lt;ol aria-label=&quot;대화 메시지&quot;&gt;
+  {messages.map(message =&gt; (
+    &lt;li key={message.id}&gt;
+      &lt;span&gt;{message.role === &quot;user&quot; ? &quot;나&quot; : &quot;어시스턴트&quot;}&lt;/span&gt;
+      &lt;p&gt;{message.text}&lt;/p&gt;
+    &lt;/li&gt;
+  ))}
+&lt;/ol&gt;
+{draft &amp;&amp; &lt;p aria-label=&quot;작성 중인 답변&quot;&gt;{draft}&lt;/p&gt;}</pre>
+<h3>길이와 줄바꿈</h3>
+<p>사용자가 붙여 넣은 긴 줄을 너비 안에서 줄바꿈한다. 코드 블록은 가로 스크롤로 별도 표시한다. 빈 메시지를 로딩과 혼동하지 않으려면 draft 문자열과 스트림 상태를 별도 props로 제공한다.</p>
+<h3>누적 상태와 라이브 영역</h3>
+<p>스트림 전체를 aria-live에 넣으면 한 문장을 동일하게 반복해 읽는 경험이 생길 수 있다. 앱에서는 처리 시작, 실패, 완료 같은 중요한 전환을 polite 상태 영역으로 알린다. 버튼 이름과 바뀐 상태가 스크린 리더로 전달되는지 브라우저에서 확인한다.</p>
+<div class="note"><p>사용성 시험 · 선택 세션을 바꿔도 이전 초안이 잘못 표시되지 않는지, 저장을 다시 읽은 뒤 같은 답변이 두 번 보이지 않는지 확인한다.</p></div>
+<div class="application"><h3>목록의 동일성</h3>
+<h4>상황</h4><p>완료 이력에 동일한 텍스트가 세 번 등장한다. 복사 버튼이나 펼침 상태의 내부 값을 배열 순서에 연결하면 새 항목을 삽입할 때 다른 메시지에 영향을 준다.</p>
+<h4>실행</h4><p>같은 문자열을 가진 세 ID를 준비해 중간 항목을 편집하고 컴포넌트가 재조립되는 모습을 확인한다.</p>
+<h4>판정</h4><p>편집 이후 렌더링도 서버 ID와 연결된다. 화면 데이터에서 적절한 키를 찾을 수 있다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>548</span></footer>
+</section>
+<section class="page">
+<div class="running">12.2.4 테스트 작성: MessageInput</div>
+<h3 class="subheading">12.2.4 테스트 작성: MessageInput</h3>
+<h3 class="kind">공백, 입력 도중 Enter, 중복 전송을 나눈다</h3>
+<p>입력폼은 Enter 또는 전송 버튼으로 제출할 수 있다. 공백만 있는 메시지는 금지한다. 한국어 IME가 글자를 조합 중이면 Enter가 조합 확정에 쓰일 수 있다. 해당 키 입력을 가로채 전송하지 않는 조건을 검증한다.</p>
+<h3>기본 시험</h3>
+<p>사용자가 입력하고 전송 버튼을 누르면 onSend가 앞뒤 공백을 제거한 값으로 한 번 호출된다. 같은 입력을 공백으로 바꾸면 제출되지 않는다. 아직 잡힌 스트림이 있거나 상위 훅이 busy라면 버튼이 비활성이다.</p>
+<h3>키보드 동작</h3>
+<p>Enter는 전송, Shift+Enter는 줄바꿈이라는 정책을 채택한다면 화면에 실제 입력 동작을 안내한다. keydown에서 isComposing과 modifier를 관찰한다. 입력이 조합 중일 때는 기본 동작을 보존하고 전송하지 않는다.</p>
+<h3>복구 조건</h3>
+<p>전송 시작 실패나 잘못된 입력으로 거절됐을 때 사용자가 문장을 재입력하지 않아도 된다. 입력 컴포넌트가 먼저 비우면 소실되므로 훅과 “언제 원문을 복원할지”를 합의한다.</p>
+<div class="note"><p>통과 조건 · 버튼과 Enter 두 방식이 같은 submit 경로에 연결된다. 클릭과 키보드 사용을 같은 요청 규칙으로 제어한다.</p></div>
+<div class="application"><h3>한글과 제출 타이밍</h3>
+<h4>상황</h4><p>입력 중 사용자가 Enter로 조합 중인 글자를 확정한다. 직후 글자를 새 줄로 내리려고 Shift+Enter를 사용한다. 이 키들이 실수로 전송되면 서버에는 원하지 않는 질문이 남을 수 있다.</p>
+<h4>실행</h4><p>한글 입력기를 켠 실제 브라우저에서 조합 확정, 새 줄, 전송을 순서대로 실행한다. 자동 시험에서는 isComposing 조건과 submit 호출 횟수를 따로 확인한다.</p>
+<h4>판정</h4><p>조합 확정과 새 줄은 기존 입력에서 처리한다. 실제 전송 시점의 앞뒤 공백 제거된 문자열이 모델에 한 번만 전달된다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>549</span></footer>
+</section>
+<section class="page">
+<div class="running">12.2.5 구현: MessageInput</div>
+<h3 class="subheading">12.2.5 구현: MessageInput</h3>
+<h3 class="kind">버튼과 키보드 이벤트가 한 제출 경로를 사용하게 한다</h3>
+<p>텍스트 영역의 값은 controlled input으로 렌더링한다. onSubmit 경로에서 현재 값과 busy를 확인하고 상위 onSend를 호출한다. 입력의 복원이나 완료를 기다리는 동안에는 상위 상태가 실제 전송 가용성을 결정한다.</p>
+<pre>function handleKey(event: React.KeyboardEvent&lt;HTMLTextAreaElement&gt;) {
+  if (event.key !== &quot;Enter&quot; || event.shiftKey
+      || event.nativeEvent.isComposing) return
+  event.preventDefault()
+  event.currentTarget.form?.requestSubmit()
+}</pre>
+<h3>폼 이벤트의 공통 경계</h3>
+<p>submit은 기본 브라우저 폼 이동을 막고 유효한 내용을 만들면 훅에 넘긴다. 버튼에는 type=&quot;submit&quot;과 disabled 상태를 사용한다. 연속 두 이벤트가 렌더링 사이에 들어올 수 있으므로 실제 요청의 동시 차단은 훅과 서버에서도 유지한다.</p>
+<h3>포커스 사용</h3>
+<p>전송 후에도 입력 영역의 사용자가 다음 질문을 작성할 수 있게 하되, 읽고 있던 메시지로 포커스를 강제로 돌려놓지 않는다. 오류를 포커스로만 알리면 키보드 탐색이 끊길 수 있어 상태 영역의 메시지를 같이 제공한다.</p>
+<h3>글자 수 표시</h3>
+<p>서버가 trim 후 Unicode 코드 포인트를 기준으로 제한하므로 프런트 안내도 같은 기준을 사용한다. 이모지 하나가 여러 코드 포인트일 수 있으며, 화면의 보이는 글자 수와 다를 수 있음을 예외 입력으로 확인한다.</p>
+<div class="note"><p>검증 · 마우스, 키보드만 사용, 한글 조합 입력에서 각각 전송하고 같은 질문이 한 번만 접수되는지 확인한다.</p></div>
+<div class="application"><h3>한 함수로 연결된 제출</h3>
+<h4>상황</h4><p>버튼을 급히 두 번 누를 때 React가 이전 busy 값을 가진 렌더링 사이에 이벤트가 두 번 들어올 수 있다.</p>
+<h4>실행</h4><p>DOM의 disabled 여부와 별개로 가짜 요청을 대기시켜 전송 함수 호출을 센다. Enter 바로 뒤 버튼 클릭도 재현한다.</p>
+<h4>판정</h4><p>같은 입력이 두 요청을 만들지 않고 취소 후 다음 질문은 정상 전송된다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>550</span></footer>
+</section>
+<section class="page">
+<div class="running">12.3.1 SSE 클라이언트 설계</div>
+<h2>12.3 스트리밍 응답 표시</h2>
+<h3 class="subheading">12.3.1 SSE 클라이언트 설계</h3>
+<h3 class="kind">POST 본문을 보내고 fetch로 프레임을 읽는다</h3>
+<p>10장의 스트림은 POST /api/chat으로 시작한다. 브라우저는 sessionId와 message를 JSON으로 보내고, Content-Type을 확인해 SSE 응답인지 판단한다. 400이나 409처럼 스트리밍 전에 받은 오류는 JSON 상태로 처리한다. SSE의 error는 데이터 전송 뒤 발생한 실패다.</p>
+<h3>소비할 최소 상태</h3>
+<p>start는 요청을 구분하고 delta는 화면 초안을 갱신한다. usage는 선택 사항이며 done이 도착하면 화면이 서버 이력으로 새로 읽는다. error나 명시적 done 없는 정상 스트림 종료에서는 완료 UI를 표시하지 않는다.</p>
+<h3>연결과 파서 구성</h3>
+<p>reader는 브라우저 Response.body의 하나의 독자를 소유한다. TextDecoder로 문자 데이터 경계를 유지하고, 줄 파서는 빈 줄에서 이벤트 한 건을 소비한다. 이 장의 순수 파서 예시는 실습 서버의 LF 또는 CRLF 프레임을 읽는다. 범용 SSE SDK라면 단독 CR, id, retry 처리 범위까지 명시한다.</p>
+<h3>취소와 종료</h3>
+<p>세션을 변경하거나 툴바에서 중단을 선택하면 fetch의 signal을 취소한다. 이전 요청에서 늦게 처리한 이벤트는 현재 선택의 요청 세대와 일치할 때만 화면 상태에 적용한다.</p>
+<div class="note"><p>설계 · HTTP 상태, SSE의 종결 이벤트, 네트워크 독자 종료를 한 플래그로 표현하면 사용자가 재조회해야 할 시점을 판단하기 어렵다.</p></div>
+<div class="application"><h3>응답 형식의 위임</h3>
+<h4>상황</h4><p>POST 요청이 409 JSON으로 끝났는데 클라이언트가 이를 SSE로 읽으면 사용자에게 알 수 없는 파싱 오류가 표시된다.</p>
+<h4>실행</h4><p>가짜 fetch가 HTTP 409 JSON, HTTP 200 SSE, HTTP 200이지만 다른 Content-Type인 응답을 각각 공급하도록 한다.</p>
+<h4>판정</h4><p>첫 응답은 이미 진행 중 안내, 둘째는 이벤트 소비, 마지막은 서버 형식 오류로 분류한다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>551</span></footer>
+</section>
+<section class="page">
+<div class="running">12.3.2 테스트 작성: SSE 서비스</div>
+<h3 class="subheading">12.3.2 테스트 작성: SSE 서비스</h3>
+<h3 class="kind">바이트를 자른 위치에 따라 결과가 바뀌지 않는지 검증한다</h3>
+<p>JSON 프레임 안에 한글과 실제 줄바꿈을 넣는다. 이 값이 JSON 안에서는 이스케이프된 줄바꿈이고, 외부에서는 SSE 행으로 구성된다는 점을 테스트에 반영한다. 한글의 다중 바이트, CR과 LF 사이, 두 프레임 경계, 마지막 빈 줄 직전에서 나눈 입력을 준비한다.</p>
+<pre>const source = &quot;event: delta\ndata: {\&quot;text\&quot;:\&quot;한글\&quot;}\n\n&quot;
+const bytes = new TextEncoder().encode(source)
+for (let cut = 1; cut &lt; bytes.length; cut++) {
+  const pieces = [bytes.slice(0, cut), bytes.slice(cut)]
+  expect(await decodeChunks(pieces)).toEqual([
+    { event: &quot;delta&quot;, data: { text: &quot;한글&quot; } },
+  ])
+}</pre>
+<h3>잘못된 이벤트와 EOF</h3>
+<p>이 테스트의 decodeChunks는 동일한 바이트 독자를 흉내 내는 작은 헬퍼다. 추가로 필수 JSON payload가 잘못된 이벤트를 전달해 파서 또는 검증기가 실패하는지 본다. 보내려던 done이 마지막 공백 줄 전에 끊기면 정상 완료로 소비하지 않는다.</p>
+<h3>UI 테스트와 연결할 값</h3>
+<p>파서 시험은 형태와 순서를 검증하고, UI는 결과에 따라 렌더링한 텍스트를 검증한다. 파서 내부 버퍼 크기나 배열 구현을 UI에서 관찰할 필요는 없다.</p>
+<div class="note"><p>목표 · 각 분할 위치에서 같은 결과를 얻으며, 완전한 종결 프레임이 없는 연결을 정상 완료로 보지 않는다.</p></div>
+<div class="application"><h3>문자 깨짐 재현 데이터</h3>
+<h4>상황</h4><p>JSON 안에 따옴표와 줄바꿈, 한글을 넣고 바이트를 조각으로 나눈다.</p>
+<h4>실행</h4><p>TextDecoder를 청크마다 만들었을 때와 하나를 계속 사용하는 경우를 직접 비교한다. UTF-8 문자 중간 절단에서도 결과 문자열이 동일한지 본다.</p>
+<h4>판정</h4><p>완성 프레임의 data가 같은 원문이고 앞 청크의 문자가 다음 청크와 올바르게 이어진다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>552</span></footer>
+</section>
+<section class="page">
+<div class="running">12.3.3 구현: SSE 클라이언트</div>
+<h3 class="subheading">12.3.3 구현: SSE 클라이언트</h3>
+<h3 class="kind">문자열 버퍼에서 완성한 프레임만 내보낸다</h3>
+<p>독자가 낸 청크를 스트리밍 디코더로 처리한 뒤 아직 프레임이 되지 않은 끝 조각을 남긴다. JSON 자료형 검증은 프레임을 읽은 다음 별도로 수행한다. 목록에는 해석할 이름이 있는 이벤트와 JSON 데이터만 넘긴다.</p>
+<pre>function readFrames(input: string) {
+  const blocks = input.split(/\r?\n\r?\n/)
+  const rest = blocks.pop() ?? &quot;&quot;
+  const frames = blocks.flatMap(block =&gt; {
+    const lines = block.split(/\r?\n/)
+    const event = lines.find(line =&gt; line.startsWith(&quot;event:&quot;))?.slice(6).trim()
+    const data = lines.filter(line =&gt; line.startsWith(&quot;data:&quot;))
+      .map(line =&gt; line.slice(5).replace(/^ /, &quot;&quot;)).join(&quot;\n&quot;)
+    return event &amp;&amp; data ? [{ event, data: JSON.parse(data) as unknown }] : []
+  })
+  return { frames, rest }
+}</pre>
+<h3>독자 연결</h3>
+<p>decoder.decode(bytes, {stream:true})를 호출할 때마다 rest와 이어 readFrames에 넘긴다. 스트림 종료 마지막에는 decoder.decode()로 남은 데이터를 비운다. 앱이 허용하는 미완성 프레임과 전체 초안의 상한을 정해 대형 데이터가 화면 메모리를 점유하지 않도록 한다.</p>
+<h3>cleanup</h3>
+<p>명시적 done 또는 error를 받은 뒤 UI가 더 이상 읽을 데이터가 없으면 reader를 정리한다. 앱 취소에서는 controller가 네트워크 연결을 종료한다. EOF만 받은 경우 결과는 미확정이며 이력 재조회가 다음 단계다.</p>
+<div class="note"><p>범위 · 이 함수는 실습 서버가 정한 이벤트 이름과 JSON data를 위한 부분 파서다. 필수 필드나 알 수 없는 이름의 정책은 별도의 이벤트 검증기에 둔다.</p></div>
+<div class="application"><h3>한 청크의 여러 프레임</h3>
+<h4>상황</h4><p>start와 delta가 한 번의 read에서 오고 다음 delta의 첫 줄만 붙는다.</p>
+<h4>실행</h4><p>버퍼에 첫 읽기를 넘기고 rest를 보관한다. 두 번째 조각을 더한 뒤 프레임 목록을 확인한다.</p>
+<h4>판정</h4><p>첫 읽기의 두 이벤트를 즉시 사용하고, 마지막 불완전한 프레임은 추가 바이트가 온 이후에만 처리한다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>553</span></footer>
+</section>
+<section class="page">
+<div class="running">12.3.4 테스트 작성: useChat Hook</div>
+<h3 class="subheading">12.3.4 테스트 작성: useChat Hook</h3>
+<h3 class="kind">세션을 바꾼 뒤 옛 요청이 상태를 바꾸지 않게 한다</h3>
+<p>첫 세션의 스트림에서 처음 delta까지 전달하고 중간에서 멈춘다. 사용자가 다른 세션을 고르게 한 뒤 과거 요청의 마지막 delta를 의도적으로 늦게 반환한다. 화면은 새 세션의 이력과 해당 세션의 초안만 표시해야 한다.</p>
+<h3>고정한 상태로 읽는 시험</h3>
+<p>스트림 연결 오류, HTTP 409, SSE error, done, terminal 없는 EOF를 주입한다. 오류는 이유를 알려 주고, 성공하면 저장된 메시지 다시 읽기를 요청한다. 취소는 네트워크 실패의 일반 안내로 표시할 필요가 없지만 이전 데이터는 비워야 한다.</p>
+<h3>경쟁 조건의 재현</h3>
+<p>기존 요청에 signal이 전달됐는지 검사한다. 가짜 트랜스포트가 취소를 무시하고 일부 값을 뒤늦게 전달하는 경우도 만든다. 세션과 요청 세대가 다르면 상태 적용을 전부 건너뛴다.</p>
+<h3>완료 후 초안을 교체하는 순서</h3>
+<p>done에서 새 이력을 요청하고, 앱은 이력 응답을 받을 때까지 사용자가 방금 본 답을 갑자기 지우지 않는다. 이력에 확정된 항목을 반영한 시점에 초안을 지워 중복 렌더링을 피한다. 전환을 하나의 상태 변경으로 테스트하면 순간적으로 화면이 이상해지는 사례도 확인할 수 있다.</p>
+<div class="note"><p>판정 · 가짜 전송이 abort를 지원하지 않아도 이전 요청이 새 세션을 덮지 않는다.</p></div>
+<div class="application"><h3>새 세션의 답이 섞이는 버그</h3>
+<h4>상황</h4><p>사용자가 세션 A의 응답을 받다가 B로 이동한다. 브라우저에서 보낸 취소가 테스트 서버에 늦게 전달되어 A의 마지막 조각이 클라이언트에 도착한다.</p>
+<h4>실행</h4><p>A를 대기시킨 뒤 B 선택과 B 이력 렌더를 기다린다. A의 늦은 완료, 오류, 마지막 이력의 순서를 바꿔 다시 시험한다.</p>
+<h4>판정</h4><p>B의 화면과 오류 상태는 A에서 온 어떤 이벤트로도 바뀌지 않는다. B에서 새 질문을 시작할 수 있다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>554</span></footer>
+</section>
+<section class="page">
+<div class="running">12.3.5 구현: useChat Hook</div>
+<h3 class="subheading">12.3.5 구현: useChat Hook</h3>
+<h3 class="kind">active 요청 표식과 reducer로 늦은 상태 변경을 차단한다</h3>
+<p>useChat은 연결을 소유한 controller와 앱이 선택한 세션의 식별자를 추적한다. React의 setState는 바로 화면을 바꾸지 않으므로 연속 제출을 막는 조건은 ref에도 둔다. 성공 처리와 finally 모두 동일한 요청 표식을 비교한다.</p>
+<pre>const marker = Symbol(sessionId)
+const controller = new AbortController()
+current.current = { marker, controller }
+const isCurrent = () =&gt; current.current?.marker === marker
+try {
+  await streamChat(sessionId, text, controller.signal, event =&gt; {
+    if (isCurrent()) dispatch({ type: &quot;frame&quot;, event, marker })
+  })
+} finally {
+  if (isCurrent()) current.current = null
+}</pre>
+<h3>실제 조립</h3>
+<p>이 예제는 요청 표식 비교의 핵심이다. send를 시작하기 전에 활성 요청과 sessionId를 확인한다. 세션 전환이나 unmount 때 controller.abort를 호출하고 해당 일의 marker를 무효화한다. 상태 업데이트에는 이벤트 kind에 맞는 reducer를 사용해 초안 텍스트, 오류, 마지막 완료를 분명히 표현한다.</p>
+<h3>완료 및 오류 경로</h3>
+<p>명시적 done이면 이력 동기화를 호출하고, EOF에서 done을 받지 못했으면 결과 미확정으로 이력을 다시 읽는다. 어떤 종료 경로에서든 현재 선택이 바뀌면 결과를 버린다. 오류를 렌더링하는 상태는 다음 전송을 시작할 수 있는지 여부와 구분한다.</p>
+<div class="note"><p>확인 · 이전 요청의 finally이 새 요청의 controller를 지우는 경쟁을 표식 비교로 막는다.</p></div>
+<div class="application"><h3>이전 finally의 부작용</h3>
+<h4>상황</h4><p>세션 A의 연결을 정리하던 finally이 늦게 실행되는 동안 B의 새로운 연결을 열었다.</p>
+<h4>실행</h4><p>A의 marker를 저장하고 B marker를 ref에 넣은 후 A의 finally 로직을 호출한다. B의 취소 제어가 계속 동작하는지 확인한다.</p>
+<h4>판정</h4><p>A가 B controller나 busy 상태를 바꾸지 않는다. B에는 B의 state 전이만 적용된다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>555</span></footer>
+</section>
+<section class="page">
+<div class="running">12.4.1 테스트 작성: ToolResult 컴포넌트</div>
+<h2>12.4 Tool Use 결과 표시</h2>
+<h3 class="subheading">12.4.1 테스트 작성: ToolResult 컴포넌트</h3>
+<h3 class="kind">결과의 상태와 단위가 색 없이도 읽히게 한다</h3>
+<p>11장에서 계산과 시간, 날씨의 구조화된 결과를 만들었다. 브라우저는 브라우저 표시용으로 서버가 선별한 이름과 요약, 상태를 사용한다. 결과 컴포넌트는 수신한 ready, running, failed 상태를 시각적 강조와 텍스트로 함께 전달할 수 있다.</p>
+<h3>데이터 피처를 제한한다</h3>
+<p>앱 이벤트에서 받아들이는 예시는 {id, label, status, summary}다. id는 toolUseId와 같은 연결 식별자로 쓸 수 있다. summary는 서비스가 표시 가능하도록 구성한 문자열이다. 원본 SDK 응답과 서비스 오류 상세는 화면으로 전달할 필요가 없다.</p>
+<h3>정상과 실패 렌더링</h3>
+<p>“현재 기온 0°C”는 값이 존재하며, 서버 실패는 “기온을 조회하지 못했습니다”라는 별도 상태다. 빈 요약과 숫자 0을 같은 의미로 처리하지 않는다. 테스트는 역할과 접근 가능한 이름을 바탕으로 두 상태를 검증한다.</p>
+<h3>서로 다른 도구와 같은 이름</h3>
+<p>두 시간 조회가 동시에 들어오면 “현재 시각 조회”라는 label이 같아도 id는 다르다. 늦게 끝난 하나의 상태만 바뀌어야 한다. 렌더링에서 배열 인덱스나 label을 키로 쓰지 않는다.</p>
+<div class="note"><p>통과 · 두 도구의 ID를 고정하고 끝나는 순서를 뒤집어도 각 요약이 올바른 카드에 남는다.</p></div>
+<div class="application"><h3>값 0과 실패를 구분</h3>
+<h4>상황</h4><p>도구 서비스에서 기온 0°C가 반환되면 falsy 검사로 인해 결과를 잃을 수 있다.</p>
+<h4>실행</h4><p>정상 값 0, 타임아웃, 비어 있는 summary의 상태를 각각 표시한다. 색상을 읽을 수 없는 테스트 모드에서도 안내의 텍스트를 확인한다.</p>
+<h4>판정</h4><p>0도 결과가 명확히 보이고, 오류에 잘못된 기본 숫자나 완료 표시를 넣지 않는다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>556</span></footer>
+</section>
+<section class="page">
+<div class="running">12.4.2 구현: ToolResult 컴포넌트</div>
+<h3 class="subheading">12.4.2 구현: ToolResult 컴포넌트</h3>
+<h3 class="kind">사람이 읽을 수 있는 정보를 작은 카드로 표현한다</h3>
+<p>이 컴포넌트는 모델 결과를 다시 계산하지 않는다. 서버 이벤트를 클라이언트 상태로 변환한 값을 보이고, 시각이나 숫자의 표시는 사용자가 선택한 언어와 형식에 맞춘다. 사용자가 텍스트를 복사하거나 스크린 리더로 접근할 때 의미를 유지한다.</p>
+<pre>type ToolItem = {
+  id: string; label: string; summary?: string
+  status: &quot;running&quot; | &quot;ready&quot; | &quot;failed&quot;
+}
+function ToolResult({ item }: { item: ToolItem }) {
+  const labels = {
+    running: &quot;처리 중&quot;, ready: &quot;완료&quot;, failed: &quot;확인 실패&quot;,
+  }
+  return &lt;section aria-label={item.label}&gt;
+    &lt;h3&gt;{item.label}&lt;/h3&gt;
+    &lt;p&gt;{labels[item.status]}&lt;/p&gt;
+    {item.summary &amp;&amp; &lt;p&gt;{item.summary}&lt;/p&gt;}
+  &lt;/section&gt;
+}</pre>
+<h3>실제 모델 메시지와 구별한다</h3>
+<p>도구 요약이 포함된 active 프레임과 완료된 텍스트 메시지를 다른 자료로 저장한다. 다시 읽는 API가 tool 이벤트를 포함하지 않으면 새로고침 뒤에는 완료 텍스트 이력만 보인다. 보관 정책이 필요하면 서버 이력 계약을 함께 바꾼다.</p>
+<h3>카드 상태와 전체 오류</h3>
+<p>도구 하나가 failed여도 모델은 다른 도구 결과로 답을 끝낼 수 있다. 개별 카드의 실패를 전체 전송 실패로 연결하지 말고, 스트림 자체의 최종 상태를 함께 본다.</p>
+<div class="note"><p>확인 · 도구 상태는 summary가 달라도 동일한 식별자를 통해 갱신하고, 검증되지 않은 문자열을 HTML로 렌더링하지 않는다.</p></div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>557</span></footer>
+</section>
+<section class="page">
+<div class="running">12.5.1 MarkdownRenderer 컴포넌트 구현</div>
+<h2>12.5 마크다운 렌더링</h2>
+<h3 class="subheading">12.5.1 MarkdownRenderer 컴포넌트 구현</h3>
+<h3 class="kind">Markdown을 검토한 React 요소로 변환한다</h3>
+<p>어시스턴트는 목록과 코드 블록을 Markdown으로 보낸다. HTML 문자열로 만들어 주입하면 모델과 도구가 생성한 내용을 브라우저에서 해석하게 된다. 검토한 Markdown 파서를 사용해 React 요소를 렌더링하고 원시 HTML의 동작을 확인한다.</p>
+<pre>npm install react-markdown
+import Markdown from &quot;react-markdown&quot;
+function MarkdownRenderer({ text }: { text: string }) {
+  return &lt;Markdown skipHtml urlTransform={sanitizeUrl}&gt;{text}&lt;/Markdown&gt;
+}</pre>
+<h3>기능 범위</h3>
+<p>처음에는 제목, 문단, 목록과 코드 블록을 표시한다. 외부 이미지가 자동으로 로드되면 브라우저의 네트워크 요청이 발생한다. 실습에서는 img를 렌더링하지 않고 이미지의 대체 텍스트만 사용할 수 있다.</p>
+<h3>스트리밍 단계</h3>
+<p>완성되지 않은 Markdown은 조각마다 구조가 바뀐다. 이 장은 초안을 평문으로, 완료된 이력을 Markdown으로 표시한다. 작성 중에도 Markdown을 렌더링하려면 빈번한 재파싱과 일시적인 구조 변경을 검증한다.</p>
+<p><a href="https://github.com/remarkjs/react-markdown">react-markdown 문서</a></p>
+<div class="note"><p>확인 · 코드 블록 자체에 가로 스크롤을 주고 전체 화면 너비가 메시지 때문에 늘어나지 않아야 한다.</p></div>
+<div class="application"><h3>제어된 Markdown 렌더링</h3>
+<h4>상황</h4><p>완성 답변 안에 여러 줄의 명령 예제가 있고 작성 중에는 코드 블록의 닫는 부분이 아직 오지 않았다.</p>
+<h4>실행</h4><p>초안을 평문으로 한번 렌더한 뒤 전체 원문이 확정된 때 코드 블록을 만든다. 링크와 이미지 처리 정책도 테스트로 고정한다.</p>
+<h4>판정</h4><p>초안의 임시 구문이 다른 메시지의 레이아웃을 바꾸지 않고 완료 시 내용을 모두 읽을 수 있다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>558</span></footer>
+</section>
+<section class="page">
+<div class="running">12.5.2 MessageList에 MarkdownRenderer 연결</div>
+<h3 class="subheading">12.5.2 MessageList에 MarkdownRenderer 연결</h3>
+<h3 class="kind">작성 주체와 완료 여부로 렌더러를 선택한다</h3>
+<p>사용자 입력은 평문으로, 어시스턴트의 완료 메시지는 MarkdownRenderer로 표시한다. 작성 중 초안은 평문으로 남기고 다시 읽은 완료 이력에 최종 표현을 적용한다. 화면이 각 시점에 무엇을 보여 주는지 관측한다.</p>
+<h3>컴포넌트 연결 위치</h3>
+<p>MessageList가 MessageItem을 호출한다. MessageItem은 role에 따라 본문 표현을 고르고, 스트림의 초안은 외부의 별도 영역에서 렌더링한다. 목록 렌더링이 API를 호출할 필요 없이 사용자와 어시스턴트 메시지를 공급받아 보여 준다.</p>
+<h3>예외 사례의 가치</h3>
+<p>사용자가 별표를 직접 쓴 경우에는 원문을 알아볼 수 있어야 한다. 별표를 써서 강조한 문자열이 사용자 영역에서는 평문, 어시스턴트 영역에서는 강조 요소로 보이는지 검사한다. 원본 API 텍스트는 변경하지 않는다.</p>
+<h3>페이지 전환</h3>
+<p>같은 내용을 가진 기존 답과 새 답을 동시에 렌더링할 때도 서버 ID와 역할이 유지돼야 한다. 사용자가 선택한 대화의 렌더러에서만 새 메시지가 추가된다.</p>
+<div class="note"><p>실습 · 짧은 문단, 긴 코드, 이탤릭, 목록을 넣고 키보드 탐색과 복사 결과를 확인한다.</p></div>
+<div class="application"><h3>보낸 원문과 표시된 구조</h3>
+<h4>상황</h4><p>사용자가 &quot;**별표를 보존해 줘**&quot;를 직접 입력했고 어시스턴트도 같은 내용을 회신한다. 저장 이력의 문자열은 같아도 시각화는 작성자에 따라 다르다.</p>
+<h4>실행</h4><p>같은 원문을 user와 assistant 역할에 넣고 렌더링 결과의 직접 텍스트와 강조 요소를 각각 확인한다. 결과를 다시 읽어 서버 값이 수정됐는지도 비교한다.</p>
+<h4>판정</h4><p>사용자 입력에서 Markdown 기호가 의도치 않게 제거되지 않는다. 어시스턴트 답의 서식도 사용자가 이해하는 순서로 변환된다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>559</span></footer>
+</section>
+<section class="page">
+<div class="running">12.5.3 MessageList에 ToolResult 연결</div>
+<h3 class="subheading">12.5.3 MessageList에 ToolResult 연결</h3>
+<h3 class="kind">도구 상태를 모델 문자열에서 추정하지 않는다</h3>
+<p>도구 처리 후 서버는 별도 UI 이벤트로 id, label, status, summary를 보낼 수 있다. 모델 문장에 “계산 완료”가 있어도 서버 실행 상태를 문장에 의존해 구성하지 않는다. 텍스트와 서버가 확정한 도구 정보는 도착 시각과 오류 의미가 다르다.</p>
+<h3>실행 중 목록</h3>
+<p>현재 요청 marker가 일치할 때만 표시한다. 동일 id에 running 다음 ready가 오면 카드 하나를 갱신한다. 같은 이름의 다른 도구가 동시에 시작할 수 있으므로 id를 키로 사용한다.</p>
+<h3>완료 이력</h3>
+<p>도구 카드를 저장하지 않는 이번 실습에서는 다시 열었을 때 완료 텍스트만으로 맥락을 이해할 수 있어야 한다. 카드 보관을 요구한다면 저장 스키마와 API의 확장으로 다룬다.</p>
+<h3>화면의 가독성</h3>
+<p>사용자가 도구 조회의 이유와 결과를 이해할 수 있을 만큼 표시한다. 실행을 세세히 펼쳐 최종 답이 묻히는 경우에는 요약과 세부 펼치기를 선택할 수 있다. 결과의 단위와 관측 시간은 엄밀히 보존한다.</p>
+<div class="note"><p>확인 · 늦은 도구 결과가 다른 세션의 카드나 답변을 갱신하지 않아야 한다.</p></div>
+<div class="application"><h3>같은 요약, 다른 실행</h3>
+<h4>상황</h4><p>두 날씨 요청이 여러 지역에서 실행됐지만 도구 카드의 제목은 같다. 서버는 지역과 시각이 다른 요약을 각각 제공한다.</p>
+<h4>실행</h4><p>두 호출에 사용한 id를 저장한 뒤 ready와 failed 상태를 다른 순서로 보내 본다. 이전 세션의 늦은 카드도 하나 주입한다.</p>
+<h4>판정</h4><p>두 카드는 자기 ID에 맞춰 갱신되고 다른 세션의 카드는 보이지 않는다. 전체 답변 완료를 개별 카드 실패와 혼동하지 않는다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>560</span></footer>
+</section>
+<section class="page">
+<div class="running">12.5.4 리팩터링: MessageItem 추출</div>
+<h3 class="subheading">12.5.4 리팩터링: MessageItem 추출</h3>
+<h3 class="kind">역할과 본문 표현을 메시지 한 건의 책임으로 둔다</h3>
+<p>목록에서 네트워크나 Markdown 상세를 한꺼번에 다루면 테스트가 커진다. MessageItem에 메시지 한 건을 전달해 렌더링하게 한다. 선택 세션과 fetch는 화면과 훅에서 관리한다.</p>
+<pre>function MessageItem({ message }: { message: ChatMessage }) {
+  const fromUser = message.role === &quot;user&quot;
+  return &lt;li&gt;
+    &lt;span&gt;{fromUser ? &quot;나&quot; : &quot;어시스턴트&quot;}&lt;/span&gt;
+    {fromUser
+      ? &lt;p&gt;{message.text}&lt;/p&gt;
+      : &lt;MarkdownRenderer text={message.text} /&gt;}
+  &lt;/li&gt;
+}</pre>
+<h3>추출 전후 비교</h3>
+<p>접근 가능한 이름, 원문, 읽기 순서가 같고 React key도 같은 안정적 ID를 사용해야 한다. 렌더러가 실패할 경우 한 항목만 일반 텍스트로 복구할 수 있는지 별도의 실패 상황을 만들어 확인한다.</p>
+<h3>props의 범위</h3>
+<p>각 항목에는 화면 전체의 activeSession이나 배열 대신 해당 메시지 한 건을 전달한다. 나중에 성능을 측정한다면 props가 실제로 변경되는지 먼저 확인한다. 완성된 메시지의 본문을 다시 해석할 필요가 없어질 수 있다.</p>
+<div class="note"><p>판정 · 목록 복제와 UI 재구성에도 사용자에게 보이는 계약은 동일하게 검증된다.</p></div>
+<div class="application"><h3>리팩터링 전에 기록할 것</h3>
+<h4>상황</h4><p>목록에서 개별 항목이 추출되면 기존 내부 DOM 모양이 달라질 수 있지만 사용자에게 읽히는 내용은 여전히 같다.</p>
+<h4>실행</h4><p>먼저 역할 이름과 본문, 읽기 순서, 코드 블록의 표현을 관찰하는 테스트를 만든다. 추출 뒤에는 API 호출 횟수를 같이 본다.</p>
+<h4>판정</h4><p>컴포넌트 경계 변경으로 목록이 다시 로딩되거나 전송이 발생하지 않는다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>561</span></footer>
+</section>
+<section class="page">
+<div class="running">12.5.5 보안 고려사항(XSS 방지)</div>
+<h3 class="subheading">12.5.5 보안 고려사항(XSS 방지)</h3>
+<h3 class="kind">모델과 도구의 문장을 외부 콘텐츠로 처리한다</h3>
+<p>모델은 사용자와 외부 자료의 영향을 받아 HTML이나 URL을 출력할 수 있다. 보여 주는 앱이 허용한 태그와 URL 정책을 적용한다. 리소스 로드와 링크 클릭 동작도 개인정보와 제품 기능에 맞추어 정한다.</p>
+<h3>원시 HTML</h3>
+<p>이번 예제는 skipHtml을 사용하고 raw HTML 플러그인을 추가하지 않는다. 배포에 콘텐츠 보안 정책을 추가하더라도 렌더링 경계의 입력 규칙이 필요하다. 플러그인 추가 리뷰에서는 생성할 수 있는 요소와 주소를 확인한다.</p>
+<h3>링크의 주소 정책</h3>
+<p>상대 주소, HTTPS 외 프로토콜, 새 탭 열기 여부를 각각 결정한다. 외부 링크를 허용할 필요가 없는 채팅에서는 원래 이름을 평문으로 보여 주는 방법도 있다. 사용자는 어떤 도메인을 방문하게 되는지 확인할 수 있어야 한다.</p>
+<h3>검증</h3>
+<p>안전한 HTTPS 문서 링크, 허용하지 않은 URI, 원시 HTML 표현, 코드 블록을 각 렌더링 시험에 사용한다. 일반 코드가 평문으로 남고 허용하지 않은 내용이 활성화되지 않는지 확인한다.</p>
+<div class="note"><p>검토 · Markdown의 표현력을 확장할 때는 사용하는 태그와 방문할 수 있는 주소가 어떻게 달라지는지 함께 기록한다.</p></div>
+<div class="application"><h3>새 플러그인의 검토</h3>
+<h4>상황</h4><p>Markdown에 외부 링크 또는 확장 요소를 표시하는 플러그인을 추가하려 한다. 설치 직후 출력 종류가 늘어날 수 있으므로 기존 허용 조건을 점검한다.</p>
+<h4>실행</h4><p>원래 앱이 표시하는 태그와 URL 범위를 먼저 기록하고 새 플러그인의 실제 HTML과 링크 속성을 inspect한다. 허용 문서 링크, 평문 코드, 차단 대상의 세 fixture를 실행한다.</p>
+<h4>판정</h4><p>새 기능과 별개로 원시 HTML 처리 정책과 외부 연결 범위가 유지된다. 필요한 예외를 추가했다면 사용자가 클릭 전에 확인할 수 있는 대상이 명확하다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>562</span></footer>
+</section>
+<section class="page">
+<div class="running">12.5.6 구현: sanitize 유틸리티</div>
+<h3 class="subheading">12.5.6 구현: sanitize 유틸리티</h3>
+<h3 class="kind">제한한 주소만 링크로 전달한다</h3>
+<p>예제 정책은 Markdown에서 명시적으로 작성한 절대 HTTPS 링크를 전달한다. 상대 링크를 지원하려면 기준 출처와 허용 경로를 정한다. URL 객체로 해석한 다음 검증된 정규화 값을 렌더러에 반환한다.</p>
+<pre>function sanitizeUrl(raw: string): string {
+  try {
+    const parsed = new URL(raw)
+    if (parsed.protocol !== &quot;https:&quot; || !parsed.hostname
+        || parsed.username || parsed.password) return &quot;&quot;
+    return parsed.href
+  } catch {
+    return &quot;&quot;
+  }
+}</pre>
+<h3>호출부의 렌더링</h3>
+<p>urlTransform이 확인한 값을 a 컴포넌트가 소비한다. 빈 값이면 children을 일반 텍스트로 보여 준다. 새 탭이 필요하다면 rel 속성의 보안 정책도 명시한다.</p>
+<h3>테스트할 입력</h3>
+<p>정상 HTTPS, 빈 문자열, 상대 주소, 허용하지 않은 프로토콜, 사용자 자격 정보를 포함한 주소를 각각 검증한다. 본문에서 문자열을 임의로 삭제하지 않고 URL 값만 처리해 설명과 코드 예시를 보존한다.</p>
+<div class="note"><p>범위 · 원시 HTML 여부와 주소의 허용 여부는 각각 검사한다. 둘 중 하나의 통과가 다른 쪽의 승인을 뜻하지 않는다.</p></div>
+<div class="application"><h3>URL 허용 범위 시험</h3>
+<h4>상황</h4><p>절대 HTTPS 문서와 사용자 입력을 포함한 URL을 각각 처리한다.</p>
+<h4>실행</h4><p>sanitizeUrl의 반환값과 실제 앵커의 존재 여부를 따로 검증한다. 공백을 포함한 정상 값의 정규화, 잘못된 문자열, 빈 주소도 넣는다.</p>
+<h4>판정</h4><p>승인된 문서만 링크가 되고 거절된 값은 클릭 가능한 요소가 되지 않는다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>563</span></footer>
+</section>
+<section class="page">
+<div class="running">12.6.1 에러 바운더리</div>
+<h2>12.6 에러 처리와 로딩 상태</h2>
+<h3 class="subheading">12.6.1 에러 바운더리</h3>
+<h3 class="kind">렌더링 실패와 응답 실패를 복구할 위치를 정한다</h3>
+<p>React 오류 경계는 자식 렌더링 중의 오류에 대체 UI를 보여 줄 수 있다. HTTP나 SSE의 비동기 오류는 훅 상태에서 처리한다. 실패 유형마다 사용자가 화면에서 할 수 있는 다음 행동이 다르다.</p>
+<h3>화면의 최소 유지</h3>
+<p>메시지 영역의 Markdown 렌더링이 실패해도 세션 목록과 전환, 새로고침을 사용할 수 있어야 한다. 채팅 훅에 에러가 생겼다고 다른 세션까지 닫을 필요는 없다. 로그에는 요청 ID와 오류 영역을 연결한다.</p>
+<h3>무한 재시도 방지</h3>
+<p>항목을 다시 렌더할 수 있는지 확인하기 전에 같은 질문을 자동으로 다시 보내면 중복 대화를 만들 수 있다. 문제 메시지를 원본 텍스트로 표시하는 정책과 네트워크 오류에서 기존 이력을 다시 읽는 정책을 따로 검증한다.</p>
+<p><a href="https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary">React 오류 경계</a></p>
+<div class="note"><p>시험 · 렌더 예외와 HTTP 409를 각각 만들어 사용할 수 있는 안내와 복구 수단이 무엇인지 확인한다.</p></div>
+<div class="application"><h3>작은 실패에 큰 화면을 잃지 않기</h3>
+<h4>상황</h4><p>메시지 렌더링의 한 항목에서 예외가 발생한다. 사용자는 다른 세션으로 이동하거나 이 항목의 원문을 보고 싶다.</p>
+<h4>실행</h4><p>가짜 MessageItem이 특정 본문에서 오류를 내게 한다. 에러 경계의 대체 뷰와 세션 목록의 키보드 동작을 검증한 뒤, 후속 GET 요청에 409나 네트워크 오류도 주입한다.</p>
+<h4>판정</h4><p>화면 영역에 맞는 대체 안내가 보이고 나머지 조작은 유지된다. 비동기 실패에서는 오류 경계 대신 훅의 상태에서 복구 동작을 제공한다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>564</span></footer>
+</section>
+<section class="page">
+<div class="running">12.6.2 사용자 친화적인 에러 메시지</div>
+<h3 class="subheading">12.6.2 사용자 친화적인 에러 메시지</h3>
+<h3 class="kind">오류 코드를 지금 할 수 있는 행동으로 번역한다</h3>
+<p>SESSION_BUSY는 같은 세션에서 답변이 진행 중이다. SESSION_NOT_FOUND는 목록을 다시 읽고 다른 대화를 선택할 수 있도록 안내한다. HTTP 숫자만 보여 줄 때보다 사용자는 문제를 어떻게 풀지 빠르게 결정할 수 있다.</p>
+<h3>입력과 네트워크</h3>
+<p>INVALID_INPUT에는 질문 원문을 보존해 수정할 수 있게 한다. 빈 입력과 길이 기준을 운영 설정과 맞춘다. EOF에서 완료 여부가 불확실한 경우에는 메시지 이력을 먼저 확인하고 표시한다.</p>
+<h3>운영 진단</h3>
+<p>요청 ID는 사용자 보고와 서버 관측을 연결할 수 있다. 값이 있으면 상세 정보에 제공하고 사용자가 당장 할 수 있는 동작을 먼저 설명한다. 내부 공급자의 오류 문장이나 요청 전문을 그대로 복사하지 않는다.</p>
+<h3>국제화</h3>
+<p>오류 코드를 번역하지 않고 사용자 문장은 지역화 파일에서 관리한다. 새로운 코드를 모르는 화면에는 일반 문장과 기존 입력 보존 정책을 적용한다.</p>
+<div class="note"><p>확인 · 사용자가 같은 질문을 자동으로 다시 보내지 않고도 저장 상태와 오류 발생 여부를 읽을 수 있다.</p></div>
+<div class="application"><h3>안내의 행동 가능성</h3>
+<h4>상황</h4><p>사용자가 긴 질문을 제출했는데 서버가 한도를 넘었다고 응답한다. 입력창을 비워 버리면 질문을 다시 작성해야 할 수 있다.</p>
+<h4>실행</h4><p>서버에 INVALID_INPUT을 반환하도록 한 후 실제 입력 폼의 값과 수정 가능 여부를 읽는다. 이어서 unknown 코드에 대해서도 일반 실패 안내와 기존 값이 남는지 확인한다.</p>
+<h4>판정</h4><p>오류의 첫 행동이 문구와 화면으로 연결되고, 사용자에게 불필요한 재작성이나 자동 재전송을 요구하지 않는다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>565</span></footer>
+</section>
+<section class="page">
+<div class="running">12.6.3 로딩 스피너와 로딩 오버레이</div>
+<h3 class="subheading">12.6.3 로딩 스피너와 로딩 오버레이</h3>
+<h3 class="kind">기다리는 범위를 알리고 다른 기능을 유지한다</h3>
+<p>세션 목록의 초기 로딩과 메시지 전송을 전체 오버레이 하나로 표시하면 필요한 기능을 함께 막는다. 목록 로딩은 목록 안에서, 채팅 로딩은 입력과 메시지 근처에서 안내한다. 연결을 종료하는 제어는 계속 사용할 수 있어야 한다.</p>
+<h3>상태의 이름</h3>
+<p>목록 loading, 이력 loading, stream connecting, streaming, sync를 구분한다. 첫 응답을 기다릴 때와 모델 텍스트를 읽는 중에 필요한 시각 자료가 다르다. 최종 이력 동기화 중 화면을 비우면 방금 읽은 답이 사라져 보일 수 있다.</p>
+<h3>느린 요청의 실습</h3>
+<p>지연된 목록, 모델의 늦은 첫 프레임, 느린 이력 조회를 가짜 앱에서 하나씩 재현한다. 지연을 필요 이상으로 사용자 실패처럼 표시하는지 확인한다. 실제 스피너에 의존하지 않는 접근 가능한 문구도 검증한다.</p>
+<div class="note"><p>판정 · 사용자가 중단할 수 있는지 알 수 있고, 다른 세션을 선택했을 때 지난 상태가 새 화면에 나타나지 않는다.</p></div>
+<div class="application"><h3>기다리는 지점을 고립한 시험</h3>
+<h4>상황</h4><p>처음에는 목록을 받는 중이고 이후에는 연결을 여는 중이다. 그 다음에는 화면이 첫 텍스트를 읽고, 마지막에는 확정 이력을 동기화한다. 네 상황에서 사용자에게 남겨야 할 조작이 다르다.</p>
+<h4>실행</h4><p>가짜 API의 각 응답을 한 단계씩 멈추고 화면에서 가능한 조작을 적는다. 첫 응답을 늦추되 입력 원문을 보여 주고, API가 확정 기록을 가져올 때까지 기존 초안을 유지시킨다.</p>
+<h4>판정</h4><p>초기 목록과 채팅 동기화의 안내가 분리돼 있다. 대화 중 연결을 중단하거나 다른 대화로 이동할 수 있고, 로딩이 실패했을 때 초안을 함께 잃지 않는다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>566</span></footer>
+</section>
+<section class="page">
+<div class="running">12.7.1 브레이크포인트 전략</div>
+<h2>12.7 반응형 디자인</h2>
+<h3 class="subheading">12.7.1 브레이크포인트 전략</h3>
+<h3 class="kind">화면 너비가 달라져도 같은 작업을 완료할 수 있게 한다</h3>
+<p>넓은 화면에서는 세션 목록과 대화 본문을 두 열에 배치한다. 작은 화면에서는 목록을 여는 제어가 있고 본문이 먼저 보인다. 목록 패널의 포커스 이동과 닫기 동작을 정의한다. 뷰의 재배치는 서버의 활성 세션과 독립적이어야 한다.</p>
+<h3>시험할 크기</h3>
+<p>휴대폰과 큰 데스크톱 폭에서 같은 대화 이력을 읽는다. 브라우저 확대와 가상 키보드를 함께 검토한다. 긴 한글, 코드, URL, 여러 줄 입력을 포함해 실제 메시지에 의해 레이아웃이 밀려나는지 검사한다.</p>
+<h3>긴 문장을 읽는 범위</h3>
+<p>넓은 패널 안에서도 본문은 적절한 최대 너비를 유지한다. 코드 블록에는 별도의 가로 스크롤을 적용한다. 새로운 delta가 들어올 때 사용자가 이미 위의 메시지를 읽고 있다면 현재 스크롤 위치를 유지할 수 있어야 한다.</p>
+<div class="note"><p>통과 · 창의 폭을 줄였다 넓혀도 활성 세션, 입력 문자열, 연결 상태가 그대로 관리된다.</p></div>
+<div class="application"><h3>작은 폭에서 한 흐름 실행</h3>
+<h4>상황</h4><p>화면이 좁은 기기에서 가상 키보드를 열었더니 입력 버튼과 마지막 메시지 사이에 스크롤 영역이 중첩된다. 넓은 화면에서는 같은 문제가 나타나지 않는다.</p>
+<h4>실행</h4><p>가장 작은 목표 폭에서 한글과 긴 코드, URL을 읽고 폼을 전송한다. 목록 패널을 열었다가 닫아 스크롤과 포커스 순서를 확인한다. 확대를 사용한 버전에서도 테스트한다.</p>
+<h4>판정</h4><p>전체 문서가 가로로 밀려 나가지 않고 긴 코드 블록만 별도로 스크롤된다. 입력에서 마지막 메시지로 이동하는 경로를 사용자 조작으로 이해할 수 있다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>567</span></footer>
+</section>
+<section class="page">
+<div class="running">12.7.2 에러 처리와 세션 연결</div>
+<h3 class="subheading">12.7.2 에러 처리와 세션 연결</h3>
+<h3 class="kind">보이는 패널과 실제 세션의 수명을 분리한다</h3>
+<p>모바일 패널을 닫는 동작은 표시 상태의 변경이다. 선택 sessionId는 앱 조립 계층이 가진다. 폭이 변할 때 전체 채팅 트리가 다시 마운트되면 진행 중인 스트림을 실수로 종료할 수 있으므로 브레이크포인트 변경을 테스트한다.</p>
+<h3>같은 실패를 서로 다른 폭에서</h3>
+<p>작은 화면에서 선택하려던 세션이 이미 삭제되면 목록을 갱신하고 사라진 세션을 정리한다. 넓은 화면에서도 동일한 조건으로 두 상태가 유사한 조작을 제공하는지 본다.</p>
+<h3>전환 중 알림</h3>
+<p>스트림 진행 중 다른 세션을 고르면 앱은 현재 요청을 취소하고 대상의 이력을 읽는다. 이전 취소 메시지를 새 세션의 네트워크 실패로 표시하지 않는다. 카드와 상태 알림에도 같은 선택 표식을 적용한다.</p>
+<h3>포커스</h3>
+<p>패널 닫기 후 포커스는 사용자가 계속 탐색할 수 있는 조작 지점에 남도록 한다. 실제 모바일 터치와 데스크톱 키보드 탐색의 순서를 기록한다.</p>
+<div class="note"><p>검증 · 진행 중인 답변과 목록 오류에서 작은 화면과 넓은 화면에 같은 복구 동작이 제공된다.</p></div>
+<div class="application"><h3>패널 닫힘과 연결 종료</h3>
+<h4>상황</h4><p>작은 화면에서 선택 목록을 닫는 제어를 누른다. 진행 중인 질문을 중단한다는 의도와는 다르다.</p>
+<h4>실행</h4><p>연결이 열린 상태에서 UI의 목록을 열고 닫고 폭을 변경한다. 같은 세션에서 이후 delta가 계속 나타나는지 기록한다. 실제 다른 세션 선택에서는 취소가 발생하는지 대조한다.</p>
+<h4>판정</h4><p>표시 상태를 바꾼 경우 스트림이 이어지고, 세션 전환에만 기존 연결을 정리한다. 전환 직후 새 이력을 다시 읽는다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>568</span></footer>
+</section>
+<section class="page">
+<div class="running">12.8.1 세션 관리 Hook</div>
+<h2>12.8 App 컴포넌트 통합</h2>
+<h3 class="subheading">12.8.1 세션 관리 Hook</h3>
+<h3 class="kind">세션 상태의 전이를 앱에서 이름 붙인다</h3>
+<p>useSession은 세션 목록, 선택 ID, 로딩과 오류, 생성·수정·삭제 동작을 제공한다. useChat은 같은 ID의 대화를 담당한다. 저장된 목록의 행과 현재 선택이 서로 다른 비동기 응답에서 도착할 수 있으므로, 선택은 ID로 보관하고 응답의 현재성을 확인한다.</p>
+<h3>생성과 선택</h3>
+<p>POST 성공으로 서버 발급 ID를 얻으면 목록에 반영하고 그 항목을 선택한다. 실패한 생성에는 남지 않는 임시 항목을 만들 수 있다. 초기에 낙관적 갱신이 필요 없다면 서버 성공 후 목록을 갱신하는 단순한 방식으로 일관성을 먼저 만든다.</p>
+<h3>삭제와 전환</h3>
+<p>선택 중인 항목을 204로 삭제하면 인접 세션을 고르거나 선택 없음으로 돌아간다. busy 409면 기존 선택과 이력을 보존한다. 늦게 도착한 리스트 응답이 이미 삭제된 데이터를 되살리지 않도록 요청 세대를 확인한다.</p>
+<h3>새로고침</h3>
+<p>초기 URL에서 읽은 ID가 서버 목록에 없는 경우에는 유효한 선택을 찾도록 안내한다. 앱의 메모리와 브라우저 주소를 다시 맞출 때 최신 응답만 반영하면, 연속 전환 중에도 예측 가능한 화면이 남는다.</p>
+<div class="note"><p>시험 · 목록 오류와 선택 삭제를 분리하고, 현재 세션 삭제 결과가 사용자에게 읽히는지 확인한다.</p></div>
+<div class="application"><h3>생성과 수정의 응답 경합</h3>
+<h4>상황</h4><p>목록 GET이 시작된 뒤 새 세션 POST를 완료한다. 기존 GET이 늦게 도착해 신규 행을 없애거나 선택을 취소할 수 있다.</p>
+<h4>실행</h4><p>첫 GET을 멈추고 생성 응답을 먼저 돌려준다. 이어 과거 GET을 반환하고, 현재 반영한 사용자의 선택과 최신 목록이 어떻게 바뀌는지 확인한다.</p>
+<h4>판정</h4><p>뒤늦게 돌아온 응답 세대는 방금 확정한 동작을 덮어쓰지 않는다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>569</span></footer>
+</section>
+<section class="page">
+<div class="running">12.8.2 App 컴포넌트</div>
+<h3 class="subheading">12.8.2 App 컴포넌트</h3>
+<h3 class="kind">앱은 세션, 메시지 영역과 입력을 조립한다</h3>
+<p>App은 useSession에서 활성 ID와 목록을 얻는다. 그 ID로 useChat을 호출하고 목록 선택이나 전송에서 실제 저장 규칙을 호출한다. 뷰에는 필요한 데이터와 이벤트 콜백만 넘긴다. UI 코드가 새 모델 클라이언트의 주소나 AWS 설정을 알 필요는 없다.</p>
+<pre>const session = useSession()
+const chat = useChat(session.activeId)
+return &lt;&gt;
+  &lt;SessionList items={session.items} onSelect={session.select} /&gt;
+  &lt;MessageList messages={chat.messages} draft={chat.draft} /&gt;
+  &lt;MessageInput onSend={chat.send} busy={chat.busy} /&gt;
+&lt;/&gt;</pre>
+<h3>상태가 비어 있을 때</h3>
+<p>활성 ID가 없으면 전송 입력을 끄고 사용자가 세션을 만들거나 고를 수 있게 한다. 세션 목록 조회 실패에도 오류 표시와 재조회 버튼을 제공한다. 화면 조립은 값의 존재 여부를 명시하는 계약을 사용한다.</p>
+<h3>조립 테스트</h3>
+<p>새 세션을 만든다. 질문을 보낸다. 답변 진행 중 취소한다. 다른 세션으로 돌아간다. 이 네 단계에서 버튼 상태와 이력 바뀜을 실제 사용자 인터랙션으로 확인한다.</p>
+<div class="note"><p>핵심 · 뷰에서 수집한 입력을 훅에 한 번만 전달하고 동시에 두 세션에 스트림 상태를 공유하지 않는다.</p></div>
+<div class="application"><h3>앱의 조립이 실패를 숨기지 않게 한다</h3>
+<h4>상황</h4><p>세션 목록에 오류가 있으면 화면에 활성 ID가 없을 수 있다. 이때도 공통 화면의 상태와 복구 동작은 읽을 수 있어야 한다.</p>
+<h4>실행</h4><p>목록 조회 실패, 빈 목록, 정상 목록을 격리하고 MessageInput의 전송 가능 여부를 확인한다. 정상 항목을 골라 채팅이 실행되는 URL도 본다.</p>
+<h4>판정</h4><p>세 경우가 같은 “전송 불가”로 끝나지 않고 사용자가 선택 가능한 다음 행동을 알려 준다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>570</span></footer>
+</section>
+<section class="page">
+<div class="running">12.9.1 클라이언트 지정 ID -- 백엔드 확장</div>
+<h2>12.9 풀스택 통합</h2>
+<h3 class="subheading">12.9.1 클라이언트 지정 ID -- 백엔드 확장</h3>
+<h3 class="kind">서버가 선택한 ID 정책을 기준으로 연동한다</h3>
+<p>10장의 기본 세션 ID는 서버에서 발급한다. 오프라인 상태나 외부에서 가져온 자료를 복구할 때 클라이언트가 발급한 ID를 쓰려면 API를 확장해야 한다. ID를 선택하는 능력이 접근 권한으로 바뀌지 않게 설계한다.</p>
+<h3>구체적인 별도 계약</h3>
+<p>옵션 id를 지원한다면 구문 검사 뒤 생성 규칙을 정한다. 같은 ID의 두 생성이 한 리소스를 덮어쓰지 않게 하고, 충돌은 409처럼 명시적인 상태로 돌려준다. 멱등 생성은 이전과 같은 요청을 구분할 키와 다른 본문의 처리를 따로 설계한다.</p>
+<h3>기존 호출 호환성</h3>
+<p>id가 없는 기존 요청은 계속 서버 발급을 사용한다. 이 방식과 클라이언트 제공 모드를 같은 API 항목에 명시하면 두 버전의 화면이 어떤 ID를 사용할지 알 수 있다. 분산 환경에서는 저장소의 고유 제약이 충돌을 결정한다.</p>
+<h3>인증과 데이터 소유권</h3>
+<p>이번 실습에서 세션은 로컬 메모리다. 공개 서비스의 ID 조회는 인증 주체 및 소유권과 함께 확인해야 한다. ID를 추측하기 어렵게 만든 것만으로 권한 검증을 대체할 수 없다.</p>
+<div class="note"><p>검증 · 같은 id로 동시 생성했을 때 하나의 세션만 만들어지고, 다른 사용자의 기존 세션은 변하지 않아야 한다.</p></div>
+<div class="application"><h3>동시 생성의 같은 키</h3>
+<h4>상황</h4><p>클라이언트에서 요청한 ID로 두 요청이 비슷한 시간에 도착했다. 소유권이 같은 경우와 다른 경우의 기대 결과를 각각 정해야 한다.</p>
+<h4>실행</h4><p>하나는 성공시키고 나머지는 정한 충돌 정책을 적용한다. 요청의 본문과 인증 주체가 다른 조건도 넣는다. 실패 후 단건과 목록 응답을 확인한다.</p>
+<h4>판정</h4><p>먼저 저장한 데이터가 덮어써지지 않고, 자신의 세션만 목록에서 조회된다. 서버 발급 모드의 기존 생성 요청은 같은 방식으로 작동한다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>571</span></footer>
+</section>
+<section class="page">
+<div class="running">12.9.2 세션 백엔드 동기화 -- useSession 확장</div>
+<h3 class="subheading">12.9.2 세션 백엔드 동기화 -- useSession 확장</h3>
+<h3 class="kind">클라이언트의 목록을 서버의 확정 표현과 맞춘다</h3>
+<p>useSession이 이전에 만든 임시 행과 서버 응답을 따로 쌓으면 중복 항목이 생긴다. POST 결과를 기준으로 행을 하나 만들고, GET에서 받은 items로 갱신한다. 불확실한 네트워크 종료가 발생하면 목록 조회를 먼저 사용한다.</p>
+<h3>갱신 순서를 정한다</h3>
+<p>수정 요청이 진행 중인데 그보다 먼저 만든 목록 조회가 늦게 오면 기존 제목으로 보일 수 있다. 로컬에서 목록 요청 세대를 구분하거나, 수정이 끝난 뒤 새로운 재검증을 시작한다. 이전 읽기가 현재 변경을 반영하는 기준이 되면 안 된다.</p>
+<h3>삭제 결과의 처리</h3>
+<p>204에서 항목을 제거하고 activeId가 같은 값일 때만 다음 선택을 정한다. 404에서는 서버의 최신 목록을 확인한다. 409면 세션이 아직 진행 중일 수 있으므로 기존 정보와 사용자가 선택한 내용으로 돌아온다.</p>
+<h3>초기 로딩</h3>
+<p>서버 저장소가 메모리라면 앱 다시 실행 뒤 모든 세션이 사라질 수 있다. 빈 서버 응답을 실패로 꾸미거나 오래된 로컬 저장을 서버 이력으로 표시하지 않는다.</p>
+<div class="note"><p>시험 · GET과 PATCH의 반환 순서를 바꾸어도 최종 목록 제목과 선택 ID가 확정된 데이터에 맞는다.</p></div>
+<div class="application"><h3>수정 후 유효한 화면</h3>
+<h4>상황</h4><p>제목 변경 PATCH가 도착했는데 수정 전에 시작한 GET이 다음 순간 도착한다. 사용자가 새 제목을 모르고 한 번 더 바꿀 수 있는 회귀다.</p>
+<h4>실행</h4><p>두 응답을 고정 인자로 만들어 호출 순서와 완료 순서를 바꾼다. 이미 반영한 제목과 서버의 새 목록 조회 결과가 일치하는지 본다.</p>
+<h4>판정</h4><p>구형 요청은 새 제목을 덮어쓰지 않는다. 오류가 있는 경우 입력값과 다시 시도할 수 있는 상태가 유실되지 않는다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>572</span></footer>
+</section>
+<section class="page">
+<div class="running">12.9.3 메시지 로딩 -- useChat 확장</div>
+<h3 class="subheading">12.9.3 메시지 로딩 -- useChat 확장</h3>
+<h3 class="kind">현재 선택의 이력만 화면에 적용한다</h3>
+<p>세션을 선택할 때 GET /api/sessions/:id/messages를 호출한다. 요청을 새로 만든 controller와 marker의 조합으로 추적한다. 이전 선택의 응답이 늦게 돌아오면 이미 무효화된 marker이므로 새 화면의 messages에 적용하지 않는다.</p>
+<h3>응답 검증</h3>
+<p>items 배열에서 각 메시지가 서버 계약과 맞는지 확인한다. 사용자 입력과 모델 답변이 보이는 순서는 서버가 정한 값으로 유지한다. 비어 있는 목록은 200의 정상 결과다. 세션 삭제 404와 네트워크 실패는 다른 상태로 다룬다.</p>
+<h3>done 이후</h3>
+<p>스트림이 done을 받았으면 다시 읽어 서버 이력을 확인한다. 저장된 메시지를 도착 시 이미 보여 준 초안과 중복해서 그리지 않는다. 이력 조회가 실패하면 초안은 “동기화 대기”임을 알리고 재조회할 수 있게 한다.</p>
+<h3>저장 후 EOF와 새로고침</h3>
+<p>문자열은 다 받은 것처럼 보이지만 연결이 끊겼다면 10장의 불확실 상태를 적용한다. 사용자 조작 없이 같은 질문을 다시 보내기 전에 이력 상태를 확인한다.</p>
+<div class="note"><p>판정 · 세션 A의 조회가 세션 B보다 늦게 도착해도 B의 화면을 A 목록으로 덮어쓰지 않는다.</p></div>
+<div class="application"><h3>동기화로 미확정 답을 확인</h3>
+<h4>상황</h4><p>화면에는 일부 답변이 남았지만 마지막 프레임 없이 연결이 끊겼다. 서버에는 확정 메시지가 이미 존재할 수 있다.</p>
+<h4>실행</h4><p>초안을 즉시 폐기하기 전에 같은 세션 메시지를 재조회한다. 이력이 추가된 경우와 그대로인 경우를 가짜 API에서 각각 공급한다.</p>
+<h4>판정</h4><p>확정된 내용을 읽고, 나머지는 미완료로 다룬다. 같은 질문을 자동으로 전송하거나 두 번 보여 주지 않는다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>573</span></footer>
+</section>
+<section class="page">
+<div class="running">12.9.4 Bedrock Tool Use 스트리밍 -- bedrock.test.ts 확장</div>
+<h3 class="subheading">12.9.4 Bedrock Tool Use 스트리밍 -- bedrock.test.ts 확장</h3>
+<h3 class="kind">SDK 이벤트를 브라우저 계약까지 연결해 검증한다</h3>
+<p>Bedrock 가짜 스트림을 만들 때 두 도구 호출 인자의 조각을 다른 contentBlockIndex에 나누어 담는다. 서버가 올바르게 조립해서 식별자별로 JSON을 해석하고, 모델에 결과 블록을 반환하는지 확인한다. 다음 응답에 최종 텍스트를 포함해 브라우저 이벤트도 관찰한다.</p>
+<h3>시험 계약의 연쇄</h3>
+<p>SDK를 모의하는 시험은 contentBlockStart, delta, stop과 마지막 사유를 검증한다. HTTP 시험에서는 12장의 화면이 받을 tool_result, delta, done의 순서를 확인한다. 브라우저 소비 시험은 정해진 JSON ID를 카드와 이력에 적용한 결과를 확인한다.</p>
+<h3>정상과 부분 오류</h3>
+<p>날씨가 오류로 끝나더라도 시간 도구가 성공하면 모델이 선택할 자료가 있다. 전체 성공 여부는 서버의 종결 이벤트를 사용한다. 결과 카드 하나가 failed라는 이유로 이미 받은 성공 메시지를 화면에서 지우지 않는다.</p>
+<h3>결합 시험</h3>
+<p>요청을 닫은 뒤 늦은 도구 실행 결과가 새 세션에 표시되지 않아야 한다. 신호를 처리하지 않는 가짜 공급자를 사용해도 화면 marker 검증이 이전 상태 적용을 막는지 확인한다.</p>
+<div class="note"><p>조건 · 파서가 알 수 없는 이벤트를 무시하는 규칙과 알고 있는 이벤트의 필수 필드를 검사하는 규칙을 구분한다.</p></div>
+<div class="application"><h3>API 계약이 연결되는 지점</h3>
+<h4>상황</h4><p>모의 Bedrock이 늦은 도구 결과를 주고 새 세션을 선택한다.</p>
+<h4>실행</h4><p>서버가 공개한 적절한 이벤트 코드를 기록하고, 프런트의 파서와 hook이 어떤 선택 ID에서 이를 사용하는지 확인한다. 최종 done도 이벤트 순서와 함께 본다.</p>
+<h4>판정</h4><p>도구 결과와 화면 카드가 일치하며, 이미 취소한 요청의 늦은 응답이 새 세션에 붙지 않는다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>574</span></footer>
+</section>
+<section class="page">
+<div class="running">12.9.5 시각적 확인</div>
+<h3 class="subheading">12.9.5 시각적 확인</h3>
+<h3 class="kind">가장 중요한 사용자 동작을 브라우저로 관찰한다</h3>
+<p>실제 화면에서 세션 생성, 전송, delta 표시, 도구 결과, 저장 재조회, 다른 세션 전환을 한 번 이어서 실행한다. 외부 AWS 인증 없이 로컬 가짜 모델에서도 검증 가능해야 한다. 스타일 적용 전후에 같은 흐름을 실행하면 기능 손실이 드러난다.</p>
+<h3>시각적 점검 목록</h3>
+<p>모바일에서 키보드를 열어도 입력과 전송이 보이는지, 긴 코드가 가로 화면을 밀지 않는지, 오류 문구가 흐름을 설명하는지 살핀다. 색이나 짧은 스피너만으로 상태를 전달하지 않는다.</p>
+<h3>증거를 남길 위치</h3>
+<p>캡처나 테스트 로그에는 고정한 모의 제목과 질문만 사용한다. 분석 목적으로 입력 전문을 저장할 필요가 없다면 실행 시각, 브라우저, 화면 폭과 상태 변화만 기록한다.</p>
+<h3>자동 시험과 함께</h3>
+<p>한 번의 직접 관찰은 브라우저 사용성을 확인하는 데 도움이 되지만 모든 경쟁 조건을 재현하지는 않는다. 자동 시험에서는 응답 순서, 취소, 같은 세션의 겹친 제출을 고정한다.</p>
+<div class="note"><p>완료 · 실습 재현 과정에서 실제 데이터가 없어도 화면과 서버 계약이 이어진다.</p></div>
+<div class="application"><h3>공유할 검증 그림</h3>
+<h4>상황</h4><p>동작을 캡처하려는 화면에 계정 식별자나 실제 상담 문장이 보일 수 있다. 가짜 세션 제목과 테스트 질문으로도 계약 시험을 관측할 수 있다.</p>
+<h4>실행</h4><p>서버 모델을 고정 fixture로 시작해 여러 화면 폭의 화면을 저장한다. 실패와 취소 흐름도 제목을 알아볼 수 있게 준비한다.</p>
+<h4>판정</h4><p>다른 사람이 어떤 테스트와 화면 폭에서 캡처했는지 재현하고, 사용자의 실제 대화 데이터는 그림에 남지 않는다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>575</span></footer>
+</section>
+<section class="page">
+<div class="running">12.10.1 shadcn/ui 설치</div>
+<h2>12.10 디자인 개선: shadcn/ui 적용</h2>
+<h3 class="subheading">12.10.1 shadcn/ui 설치</h3>
+<h3 class="kind">기존 Vite와 Tailwind 구성에서 필요한 컴포넌트만 추가한다</h3>
+<p>shadcn/ui의 CLI와 Vite 안내를 현재 문서에서 읽는다. 초기화 전에 프로젝트의 경로 별칭이 TypeScript와 Vite 둘 다에서 같은 폴더를 바라보는지 확인한다. 생성한 컴포넌트 소스를 저장소에서 리뷰할 수 있으므로 기존 스타일과 동작의 차이를 실제 코드로 확인한다.</p>
+<pre>npx shadcn@latest init
+npx shadcn@latest add button textarea alert dialog</pre>
+<h3>의존성과 버전</h3>
+<p>CLI로 설치할 때 자동으로 생성된 파일, 추가 패키지, 토큰 구성과 잠금 파일을 확인한다. 다른 테마나 기존 설정을 갖고 있다면 overwrite 선택이 의도한 범위인지 변경 내용을 검토한다.</p>
+<h3>첫 전환</h3>
+<p>가장 상호작용이 단순한 Button과 Textarea를 먼저 바꾼다. 폼 type, disabled, 라벨 연결과 ref 전달이 그대로 동작하는지 테스트한다. 시각 변경과 API 상태 변경을 한 번에 섞지 않으면 회귀의 위치를 좁히기 쉽다.</p>
+<p><a href="https://ui.shadcn.com/docs/installation/vite">shadcn/ui Vite 설치 안내</a></p>
+<div class="note"><p>판정 · 스타일 컴포넌트를 바꾸어도 현재 세션과 저장된 메시지의 기본 동작이 유지된다.</p></div>
+<div class="application"><h3>CLI 변경 검토</h3>
+<h4>상황</h4><p>shadcn/ui를 초기화한 뒤 경로 별칭 설정과 CSS가 수정됐다. 동일한 프로젝트 이름이어도 기존 스택에 따라 변경 범위가 다를 수 있다.</p>
+<h4>실행</h4><p>설치 후 git diff로 변경된 설정과 새 컴포넌트를 읽고 빌드와 기본 폼 시험을 실행한다. 기존의 접근 가능한 이름이 유지되는지 확인한다.</p>
+<h4>판정</h4><p>변경 범위가 예상한 UI 코드에 맞고, 기존 메시지 저장 및 읽기의 동작이 달라지지 않는다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>576</span></footer>
+</section>
+<section class="page">
+<div class="running">12.10.2 컴포넌트별 적용</div>
+<h3 class="subheading">12.10.2 컴포넌트별 적용</h3>
+<h3 class="kind">세션 편집과 오류 안내에 맞는 구성 요소를 고른다</h3>
+<p>Button은 전송과 중단, Textarea는 질문 작성, Alert는 복구 가능한 오류를 맡긴다. Dialog는 세션 이름 수정이나 명시적인 삭제 확인에 사용한다. 카드와 도구 표시에서는 제목과 상태 문구의 의미가 스타일 컴포넌트 아래에서도 읽혀야 한다.</p>
+<h3>폼에서 유지할 계약</h3>
+<p>커스텀 버튼을 form 안에 넣을 때 type을 명시한다. Cancel은 제출을 유발하지 않는다. 입력 포커스와 Escape가 예상대로 동작하고, IME 조합 중 Enter가 전송되지 않는지도 재시험한다.</p>
+<h3>오류, 확인, 토스트의 쓰임</h3>
+<p>장시간 표시해야 할 요청 실패를 잠깐 보이는 토스트로만 알리면 접근과 복구가 어렵다. 오류 설명과 재시도 버튼은 실패가 발생한 영역에서 읽을 수 있게 한다.</p>
+<h3>디자인 토큰 리뷰</h3>
+<p>작은 모바일 화면에서 필요한 터치 영역과 텍스트 대비를 확인한다. 비활성 상태의 시각 표현뿐 아니라 HTML 속성도 실제로 전송을 막는지 브라우저에서 본다.</p>
+<div class="note"><p>통과 · Tab, Enter, Escape만 사용해 세션 편집과 오류 복구를 수행할 수 있다.</p></div>
+<div class="application"><h3>플로우 안의 폼 타입</h3>
+<h4>상황</h4><p>대화 편집 모달에 취소 버튼과 저장 버튼을 나란히 배치한다. 둘을 같은 기본 버튼으로 렌더링하면 취소가 제출을 발생시킬 수 있다.</p>
+<h4>실행</h4><p>키보드로 모달을 닫고 Cancel을 누른 경우 각각 요청이 없는지 본다. Enter 저장은 해당 모달의 입력을 의도한 엔드포인트에 한 번 보낸다.</p>
+<h4>판정</h4><p>각 제어가 이름에 맞는 동작을 하고, 폼을 빠져나온 뒤 포커스가 적절한 버튼으로 돌아간다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>577</span></footer>
+</section>
+<section class="page">
+<div class="running">12.10.3 다크 모드 구현</div>
+<h3 class="subheading">12.10.3 다크 모드 구현</h3>
+<h3 class="kind">테마 상태를 앱 전체에 명시적으로 전달한다</h3>
+<p>테마는 시스템 기본 설정을 따라가다가 사용자가 선택한 경우 해당 값을 저장할 수 있다. 문서 루트에 클래스나 데이터 속성으로 테마를 반영한다. 앱을 다시 열 때 사용자의 명시적 선택과 시스템 변경이 각각 어떻게 적용되는지 정한다.</p>
+<h3>전환 타이밍</h3>
+<p>초기 스타일이 적용되기 전에 반영할 수 있으면 화면 깜박임이 줄어든다. 브라우저의 저장 접근이 막힌 경우에도 기본값으로 렌더링하도록 기본 경로를 둔다. 테마 때문에 채팅의 sessionId나 연결이 바뀌지 않아야 한다.</p>
+<h3>대비와 코드 블록</h3>
+<p>배경과 본문, 링크, 경고 및 disabled 버튼을 두 테마에서 각각 확인한다. 코드 블록도 길이가 긴 예로 시험한다. 밝은 배경에서만 읽을 수 있는 색 조합을 하드코딩하기보다 시맨틱 토큰을 사용한다.</p>
+<h3>사용자 선택 상태</h3>
+<p>사용자에게 밝게, 어둡게, 시스템 중 무엇이 적용됐는지 읽히게 한다. 두 선택 사이에 시스템의 현재 상태를 오해하지 않도록 버튼이나 메뉴의 값을 표시한다.</p>
+<div class="note"><p>시험 · 전송 중 테마를 전환하고 연결과 초안이 유지되는지 본다.</p></div>
+<div class="application"><h3>테마로 인한 재연결 확인</h3>
+<h4>상황</h4><p>사용자가 답변을 받는 중 테마를 변경한다. 테마 provider에서 자식 트리를 바꾸면 훅이 연결을 종료할 수 있다.</p>
+<h4>실행</h4><p>가짜 모델이 다음 delta를 기다릴 때 테마를 변경한다. 새 연결, cancel 호출 횟수와 입력 원문, 이어지는 결과의 시각 표현을 확인한다.</p>
+<h4>판정</h4><p>시각 표현만 바뀌고 원래 스트림이 이어진다. 두 테마의 오류와 완료 모두 충분한 대비와 읽기 가능한 문구가 있다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>578</span></footer>
+</section>
+<section class="page">
+<div class="running">12.10.4 전체 검증</div>
+<h3 class="subheading">12.10.4 전체 검증</h3>
+<h3 class="kind">디자인 적용이 기능을 바꾸지 않는지 사용자 흐름으로 확인한다</h3>
+<p>시각 적용 전 테스트를 기준으로 세션 생성, 오래된 이력 열기, 전송, 응답 완료, 취소, 세션 삭제를 다시 실행한다. 테마 두 종류와 작은 화면, 넓은 화면에서 확인해야 하는 최소 작업을 정한다.</p>
+<h3>실패에서 사용할 관찰</h3>
+<p>입력과 네트워크 실패를 각각 재현한다. 초안이 남는지, 메시지 동기화를 다시 할 수 있는지, 에러 상태가 현재 세션에 속하는지 본다. 이전 테스트에서 오류 안내가 잘 보였다면 새 UI 컴포넌트가 접근을 숨기지 않아야 한다.</p>
+<h3>의존성 변경 검토</h3>
+<p>새로 생성한 파일과 패키지 버전이 잠금 파일 및 빌드 출력에 들어갔는지 확인한다. 실제 집계에는 지원 환경의 빌드와 브라우저 시험을 함께 기록한다.</p>
+<h3>기본 UX 비교</h3>
+<p>큰 변경이 없다면 스타일 차이에만 집중하고, 회귀가 있으면 스냅샷을 일괄 갱신하기 전에 사용자 동작의 의미가 바뀌었는지 살핀다.</p>
+<div class="note"><p>판정 · 기능과 상태의 공개 동작을 같은 자동 시험으로 확인하고 테마 별도의 관찰 결과를 기록한다.</p></div>
+<div class="application"><h3>두 테마에서 동일한 오류</h3>
+<h4>상황</h4><p>기능 테스트는 밝은 화면에서 통과했지만 어두운 화면에서 오류 알림의 대비가 낮거나 비활성 상태가 활성처럼 보인다.</p>
+<h4>실행</h4><p>작은 화면과 데스크톱 양쪽에서 로딩·오류·완료를 테마별로 재현한다. 스타일 외에도 버튼 접근 이름과 실제 disabled, 대화 상태 보존을 같은 테스트로 본다.</p>
+<h4>판정</h4><p>실행 기능이 그대로 동작하고 낮은 대비나 모달 포커스 같은 시각 적용 회귀를 독립적으로 확인할 수 있다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>579</span></footer>
+</section>
+<section class="page">
+<div class="running">12.11.1 상태 관리 전략</div>
+<h2>12.11 프론트엔드 설계 고려사항</h2>
+<h3 class="subheading">12.11.1 상태 관리 전략</h3>
+<h3 class="kind">최신 상태를 결정하는 책임을 각 자료에 배정한다</h3>
+<p>세션 목록과 완료 메시지 이력은 서버가 최종 상태를 결정한다. 현재의 선택과 조작 중인 입력, 스트리밍 초안은 브라우저가 관리한다. 이들을 하나의 전역 상태로 합치기 전에 값의 수명과 갱신 이유를 나누어 본다.</p>
+<h3>수명별 예</h3>
+<p>세션을 바꿔도 저장된 메시지는 지워지지 않는다. 반면 서버에서 아직 확정하지 않은 초안은 현재 선택 및 요청 표식에 종속된다. 대화 미리작성 값을 세션별로 보관할지 제품 요구를 정한 뒤에만 추가한다.</p>
+<h3>스택 선택</h3>
+<p>작은 앱에는 로컬 훅과 reducer로 충분할 수 있다. 목록과 상세의 재조회, 공유 캐싱, 낙관적 업데이트가 늘면 전용 서버 상태 라이브러리에서 정할 수 있는 캐시 키와 무효화 정책을 검토한다. 선택이 중요해지는 규모를 사례로 기록한다.</p>
+<h3>오래된 응답</h3>
+<p>예상치 못한 응답 순서를 고정한 자동 시험이 상태 관리를 바꾸기 전의 요구를 보존한다. abort만으로 열린 Promise의 처리가 모두 중단되는 것은 아니므로 UI의 선택 표식을 검증한다.</p>
+<div class="note"><p>완료 · 새로고침, 세션 전환, 실패 이후 사용자가 보는 상태의 근원을 설명할 수 있다.</p></div>
+<div class="application"><h3>모든 상태를 저장할 필요 확인</h3>
+<h4>상황</h4><p>개발자가 리로드에서 초안까지 전부 복구하고 싶다. 오래된 서버 응답과 브라우저에 남은 시도의 경계를 혼동하면 중복 저장이 나타날 수 있다.</p>
+<h4>실행</h4><p>완료 서버 데이터, 미확정 초안, 세션별 입력과 URL의 수명을 표로 적는다. 저장한다면 키 범위와 초기화 조건을 문서화하고 새로고침 테스트를 수행한다.</p>
+<h4>판정</h4><p>완료 여부의 근거가 분명하고 서로 다른 세션이나 사용자의 초안이 잘못 복구되지 않는다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>580</span></footer>
+</section>
+<section class="page">
+<div class="running">12.11.2 성능 최적화</div>
+<h3 class="subheading">12.11.2 성능 최적화</h3>
+<h3 class="kind">응답 속도와 렌더링 비용을 분리해 측정한다</h3>
+<p>사용자가 느끼는 지연은 제출에서 연결 열림까지, 첫 delta까지, 마지막 화면 업데이트까지 서로 다른 구간을 갖는다. 서버 지표와 브라우저 측정에서 같은 요청 ID를 사용하면 어느 곳에서 시간이 소비됐는지 비교할 수 있다.</p>
+<h3>스트리밍 텍스트 축적</h3>
+<p>매우 작은 delta가 잦으면 렌더링 비용이 커질 수 있다. 사용자에게 보이는 지연이 허용 범위 안에서만 묶어 업데이트한다. 버퍼링을 넣은 경우 done 또는 오류에서 남은 텍스트를 처리하고 세션 변경에서는 폐기한다.</p>
+<h3>목록의 크기</h3>
+<p>오래된 메시지가 많으면 DOM과 Markdown 파싱 비용을 측정한다. 페이지네이션, 행 가상화, 메모이제이션을 고려할 때는 접근성과 패널 스크롤 동작도 함께 확인한다. 캐시는 선택 키와 사용자 경계를 지켜야 한다.</p>
+<h3>회귀를 남긴다</h3>
+<p>일정한 청크, 나눠진 한글, 긴 Markdown, 늦은 세션 이력, 중단 후 재전송 사례를 보관한다. 단계별 성능 수치와 같이 검증하면 UX를 개선하면서 기본 완료 계약을 지킬 수 있다.</p>
+<div class="note"><p>12장 완료 · 가짜 모델로 질문부터 저장 재조회까지 시연하고, 원격 모델이나 서비스 접속이 필요한 검증은 사용한 환경과 관측 결과를 적는다.</p></div>
+<div class="application"><h3>최적화의 전후를 계측</h3>
+<h4>상황</h4><p>모델 첫 delta는 일찍 왔는데 화면에 글자가 늦게 보인다. 청크마다 Markdown을 해석하는 비용, 브라우저 렌더링, 전송 지연을 구분한다.</p>
+<h4>실행</h4><p>고정 길이와 조각 수를 준비하고 첫 delta 수신과 화면 표시, 완료를 시계로 기록한다. 배치 크기를 조정하며 지연과 렌더 횟수를 함께 확인한다.</p>
+<h4>판정</h4><p>일부 글자를 잃지 않으면서 관찰한 병목이 개선된다. 최종 이력과 다른 세션에서 늦은 조각을 폐기하는 요구도 유지된다.</p>
+</div>
+<footer><span>클로드코드 마스터 · 3부 실전편 AI 챗봇 앱 개발</span><span>581</span></footer>
+</section>
+</main></body></html>
