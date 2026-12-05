@@ -1,0 +1,1008 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><title>클로드코드 마스터 — 2장 클로드 코드 설치와 환경 구성</title><style>
+@page { size:A4; margin:0 }
+* { box-sizing:border-box }
+body { margin:0; font:10pt/1.67 "Noto Sans CJK KR", sans-serif; color:#18272e; word-break:keep-all; overflow-wrap:anywhere }
+.page { width:210mm; min-height:297mm; padding:17mm 22mm 19mm; position:relative; break-after:page }
+.page:last-child { break-after:auto }
+.running { font-size:9.5pt; font-weight:700; color:#275c58; border-bottom:1px solid #b9cfca; padding-bottom:3mm; margin-bottom:7mm }
+h1,h2,h3 { color:#123a39; line-height:1.32; margin:0 }
+h1 { font-size:24pt; letter-spacing:-.65pt; margin-bottom:5mm }
+h2 { font-size:19pt; letter-spacing:-.35pt; margin-bottom:4mm }
+h1 + h2 { font-size:15pt }
+h3 { font-size:11.5pt; margin:4.8mm 0 1.5mm }
+p { margin:0 0 3.15mm }
+.lead { font-weight:600; color:#254845 }
+.note { background:#eaf3f0; border-left:2pt solid #317e75; padding:3mm 4mm; margin:4mm 0 }
+.note p:last-child { margin-bottom:0 }
+.note strong { display:block; color:#134d47; margin-bottom:1mm }
+table { width:100%; border-collapse:collapse; margin:3mm 0 4mm; font-size:10pt }
+th,td { padding:1.65mm 2.1mm; text-align:left; vertical-align:top; border-bottom:1px solid #ccdbd8 }
+th { background:#eaf3f0; color:#184d48 }
+td:first-child { color:#184d48; font-weight:600 }
+ol,ul { margin:0 0 3mm; padding-left:6mm }
+li { margin-bottom:1.5mm }
+code { font-family:"DejaVu Sans Mono","Noto Sans CJK KR",monospace; font-size:10pt; color:#154b5d }
+footer { position:absolute; bottom:10mm; left:22mm; right:22mm; display:flex; justify-content:space-between; color:#3e615f; border-top:1px solid #b9cfca; padding-top:2mm; font-size:9.5pt }
+a { color:#155d68; text-decoration:underline }
+
+pre { margin:3mm 0 4mm; padding:2.5mm 3mm; background:#eef3f4; color:#154555; font:10pt/1.48 "Noto Sans CJK KR", monospace; white-space:pre-wrap; }
+.subheading { font-size:15pt; color:#214c49; margin-bottom:4mm; }
+.kind { margin:3.5mm 0 1mm; }
+</style></head>
+<body><main>
+<section class="page">
+<div class="running">2.1.1 맥에서 클로드 코드 설치하기</div>
+<h1>CHAPTER 2 클로드 코드 설치와 환경 구성</h1>
+<h2>2.1 클로드 코드 개발 환경 설정하기</h2>
+<h3 class="subheading">2.1.1 맥에서 클로드 코드 설치하기</h3>
+<h3 class="kind">학습 환경을 한 곳에 준비한다</h3>
+<p>이 장에서 만들 작업 공간은 파일을 쉽게 확인하고 이전 상태로 돌아갈 수 있는 작은 저장소다. Claude Code는 열린 디렉터리를 기준으로 조사와 변경을 시작하므로, 업무 저장소 대신 개인 학습 폴더를 따로 둔다. macOS, Windows 네이티브, WSL 중 무엇을 고르든 에디터와 CLI가 같은 프로젝트를 보고 있는지 먼저 확인한다.</p>
+<pre>sw_vers -productVersion
+uname -m
+git --version</pre>
+<p>첫 명령은 macOS 버전, 둘째는 현재 셸이 보고하는 아키텍처, 셋째는 Git 설치 여부를 확인한다. Apple Silicon에서도 호환 모드 셸이 x86_64로 표시될 수 있으니, 설치 경로가 둘이라면 CPU 이름만 보고 실행 파일을 판단하지 않는다. Git은 이 장의 전후 비교에 사용한다.</p>
+<p><a href="https://code.claude.com/docs/en/setup">시스템 요구 사항과 설치</a></p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>41</span></footer>
+</section>
+<section class="page">
+<div class="running">2.1.1 맥에서 클로드 코드 설치하기</div>
+<h2>설치 경로를 선택한다</h2>
+<p>macOS에서는 공식 네이티브 설치 또는 Homebrew 경로를 사용할 수 있다. 이미 Homebrew로 CLI의 설치와 갱신을 관리한다면 그 방식을 사용하고, Homebrew가 없다면 공식 네이티브 설치를 쓴다. 아래 두 명령 중 한 방식만 선택한다.</p>
+<pre>curl -fsSL https://claude.ai/install.sh | bash
+brew install --cask claude-code</pre>
+<p>첫 줄은 공식 스크립트를 내려받아 셸에서 실행한다. 연결 도메인과 명령을 공식 안내와 대조한다. 둘째 줄은 Homebrew의 cask를 설치하며 brew가 준비된 터미널에서 실행한다. 설치 후에는 같은 터미널에서 결과를 확인하고, 명령이 검색되지 않으면 새 터미널에서 다시 확인한다.</p>
+<div class="note"><p>완료 조건은 설치 메시지를 보는 것까지가 아니다. 새로 연 터미널이 의도한 Claude 실행 파일을 찾고 버전을 출력해야 한다.</p></div>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>42</span></footer>
+</section>
+<section class="page">
+<div class="running">2.1.1 맥에서 클로드 코드 설치하기</div>
+<h2>실행 파일을 찾을 수 없을 때</h2>
+<p>설치가 성공했는데 claude를 찾을 수 없다는 문구가 나오면, 같은 설치 명령부터 반복하지 말고 셸이 바이너리를 찾는지 확인한다. 새 셸에 갱신된 경로가 반영되지 않았거나, 예전 설치의 파일이 더 먼저 선택되는 일이 있다.</p>
+<pre>command -v claude
+type -a claude
+claude --version
+claude doctor</pre>
+<p>command -v의 결과는 현재 셸의 선택을 보여 준다. type -a에서 여러 결과가 나온다면 첫 번째 경로부터 확인한다. claude doctor는 CLI가 실제로 실행될 때 설치 상태를 진단하는 데 쓸 수 있다. 경로를 직접 추가할 경우에는 설치 안내가 알려 준 실제 위치와 로그인 셸의 설정 파일을 대조한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>43</span></footer>
+</section>
+<section class="page">
+<div class="running">2.1.1 맥에서 클로드 코드 설치하기</div>
+<h2>같은 방식으로 업데이트한다</h2>
+<p>Homebrew로 설치한 CLI의 갱신은 Homebrew의 관리 흐름에서 수행한다. 네이티브 설치는 공식 문서의 자동 갱신과 수동 갱신 옵션을 확인한다. 설치 방식을 바꾸면 이전 경로가 먼저 선택되는 일이 생기므로, 업데이트 직후 버전과 실행 파일 경로를 한 번 더 비교한다.</p>
+<pre>brew upgrade --cask claude-code
+claude --version</pre>
+<p>실습 결과를 동료가 재현해야 한다면 날짜, CLI 버전, OS, 셸을 남긴다. 예를 들어 셸 A에서만 명령을 못 찾고 셸 B에서는 동작한다면 계정 문제를 조사할 필요가 없다. 프로필과 경로의 차이부터 좁히는 편이 빠르다.</p>
+<div class="note"><p>확인 기록 예시 · macOS 버전 / 셸 / 선택된 실행 파일 / Claude Code 버전 / 설치 방식</p></div>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>44</span></footer>
+</section>
+<section class="page">
+<div class="running">2.1.2 윈도우에서 클로드 코드 설치하기</div>
+<h3 class="subheading">2.1.2 윈도우에서 클로드 코드 설치하기</h3>
+<h3 class="kind">네이티브 Windows와 WSL을 고른다</h3>
+<p>PowerShell에서 프로젝트를 실행하는 경우에는 네이티브 설치가 익숙하다. Bash와 리눅스 도구로 구성된 프로젝트나 수업을 따라갈 때는 WSL 환경에서 실행 경로를 맞추기 쉽다. 핵심은 Git, 테스트 러너, Claude Code가 같은 경로와 실행 환경을 기준으로 일하게 하는 것이다.</p>
+<p>네이티브 Windows에서의 C:\work\project와 WSL의 ~/work/project는 서로 별개의 작업 사본이 될 수 있다. 한쪽의 코드를 편집하고 다른 쪽에서 테스트하면 결과가 맞지 않는다. 에디터에 열린 파일 경로와 현재 작업 디렉터리를 먼저 비교한다.</p>
+<pre>Get-Location
+wsl --list --verbose</pre>
+<p>첫 줄은 PowerShell에서의 위치를 보여 준다. 둘째 줄은 설치된 WSL 배포판을 확인한다. WSL을 쓰지 않는 실습이라면 둘째 줄은 선택 사항이다.</p>
+<p><a href="https://code.claude.com/docs/en/setup">Claude Code Windows 설정</a></p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>45</span></footer>
+</section>
+<section class="page">
+<div class="running">2.1.2 윈도우에서 클로드 코드 설치하기</div>
+<h2>PowerShell에서 네이티브로 설치하기</h2>
+<p>PowerShell에서는 공식 네이티브 설치를 실행할 수 있다. 이 명령은 공식 호스트에서 내려받은 스크립트를 현재 사용자 환경에서 실행한다. 사내 PC라면 관리자 정책에 따라 허용된 설치 절차를 사용한다.</p>
+<pre>irm https://claude.ai/install.ps1 | iex
+Get-Command claude -All
+claude --version</pre>
+<p>PowerShell 창에서 실행한다. CMD에 그대로 붙여 넣으면 irm이 인식되지 않는다. 설치가 끝나고 Get-Command의 결과가 비어 있다면 새 PowerShell을 시작해 경로가 갱신됐는지 확인한다. 여러 경로가 출력되면 실제 실행된 파일이 설치 방식에서 기대한 경로인지 비교한다.</p>
+<p>Windows가 작업 스크립트에서 Git이나 Bash를 요구한다면 Git for Windows 등 필요한 구성 요소를 추가한다. Claude Code 자체의 설치 성공과 개별 Hook의 셸 의존성은 별도로 확인한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>46</span></footer>
+</section>
+<section class="page">
+<div class="running">2.1.2 윈도우에서 클로드 코드 설치하기</div>
+<h2>WinGet으로 관리하는 경로</h2>
+<p>이미 WinGet으로 개발 도구를 관리하는 Windows 환경에서는 패키지 정보를 확인한 뒤 공식 패키지를 설치한다. 조직에서 제공한 패키지 관리자와 업데이트 방식을 하나로 유지하면 오류 발생 시 설치 출처를 확인하기 쉽다.</p>
+<pre>winget show --id Anthropic.ClaudeCode -e
+winget install --id Anthropic.ClaudeCode -e
+claude --version</pre>
+<p>설치가 완료되기 전에 기존 Claude Code 세션이 있었다면 종료 후 새 창에서 확인한다. WinGet이 패키지를 찾지 못하는 경우에는 사용 중인 소스와 조직 정책부터 확인하고, 공식 설치 안내에 적힌 ID와 맞는지 살핀다. 무작위 패키지나 비공식 다운로드로 대체하면 실행 파일의 출처를 추적하기 어려워진다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>47</span></footer>
+</section>
+<section class="page">
+<div class="running">2.1.2 윈도우에서 클로드 코드 설치하기</div>
+<h2>WSL에서는 배포판 안에 설치한다</h2>
+<p>WSL 방식을 선택했다면 대상 배포판의 터미널을 열고, 그 안에서 공식 Linux 설치를 수행한다. 네이티브 Windows 쪽에서 설치한 바이너리가 WSL에서도 사용자와 경로 설정을 그대로 공유한다고 가정하면 로그인이나 셸 경로를 잘못 진단하기 쉽다.</p>
+<pre>pwd
+uname -s
+curl -fsSL https://claude.ai/install.sh | bash
+command -v claude
+claude --version</pre>
+<p>Git과 테스트 도구도 같은 배포판에서 실행한다. WSL에 프로젝트를 별도 복제했다면 VS Code에서 해당 폴더를 WSL 연결로 열었는지 확인한다. Git 상태와 편집한 파일이 같은 작업 사본에 보여야 한다.</p>
+<p><a href="https://learn.microsoft.com/windows/wsl/install">Windows Subsystem for Linux 설치</a></p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>48</span></footer>
+</section>
+<section class="page">
+<div class="running">2.1.2 윈도우에서 클로드 코드 설치하기</div>
+<h2>OS 문제와 프로젝트 문제를 구분한다</h2>
+<p>Windows에서 명령이 실패하면 처음 보는 에러 메시지를 그대로 남긴다. 출력이 “명령을 찾을 수 없음”이면 실행 경로를, “접근 거부”이면 사용자와 관리 정책을, “프로젝트 파일 없음”이면 작업 디렉터리를 확인한다. 같은 실패처럼 보여도 조사 대상을 달리해야 한다.</p>
+<p>• 네이티브 · Get-Command claude -All로 실행 파일을 찾는다.</p>
+<p>• WSL · command -v claude와 pwd로 배포판 안의 실행 위치를 확인한다.</p>
+<p>• 공통 · claude --version과 git status를 각각 실행한다.</p>
+<p>Git 저장소나 프로젝트가 정상인데 Hook만 실패하면 Hook이 요구하는 셸과 도구를 먼저 본다. Bash 스크립트를 PowerShell에 붙여 넣는 것과, CLI가 내부적으로 Bash를 호출하는 것은 서로 다른 상황이다. 2.7절의 실습에는 실행 플랫폼을 함께 표시한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>49</span></footer>
+</section>
+<section class="page">
+<div class="running">2.1.3 클로드 코드 실행해보기</div>
+<h3 class="subheading">2.1.3 클로드 코드 실행해보기</h3>
+<h3 class="kind">최초 로그인과 헬스 체크</h3>
+<p>CLI를 설치한 뒤 프로젝트에서 실행하면 계정에 맞는 인증 흐름이 안내된다. 개인 구독, Console, 조직의 인증 방식은 동일한 과금·권한 흐름을 가정하면 안 된다. 로그인 화면에서 자신이 사용할 계정과 조직을 확인하고, 인증 코드나 토큰을 프로젝트 파일에 저장하지 않는다.</p>
+<pre>claude --version
+claude auth status --text
+claude</pre>
+<p>버전 확인은 바이너리가 실행된다는 증거다. 인증 상태는 계정이 연결됐는지 확인하는 데 쓰며, 해당 명령이 지원되지 않는 오래된 버전에서는 CLI 도움말과 최초 실행 안내를 따른다. 로그인 직후에는 방식과 오류 여부만 기록한다. 화면이나 로그를 공유할 때 계정 식별자와 인증 관련 정보는 제외한다.</p>
+<p><a href="https://code.claude.com/docs/en/authentication">인증 방식</a></p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>50</span></footer>
+</section>
+<section class="page">
+<div class="running">2.1.3 클로드 코드 실행해보기</div>
+<h2>작은 실습 저장소를 만든다</h2>
+<p>셸에서 새 학습 디렉터리를 만든 뒤 Git을 초기화한다. 이미 같은 이름의 폴더가 있다면 그곳에 덮어쓰지 말고 새 이름을 고른다. README.md는 에디터로 만들고 “로컬 TODO 연습”이라는 제목과 목록 API를 살펴보는 프로젝트라는 한 문장을 저장한다.</p>
+<pre>mkdir claude-code-lab
+cd claude-code-lab
+git init
+git status --short</pre>
+<p>처음 상태를 남기고 싶다면 내용이 학습 자료만인지 확인한 뒤 git add README.md와 git commit을 실행한다. Git의 사용자 설정이 되어 있지 않으면 커밋은 이후에 해도 된다. 이 장에서는 요청 전후 git status를 비교할 수 있으면 실습을 진행할 수 있다.</p>
+<div class="note"><p>이후 예시는 별도 설명이 있을 때까지 claude-code-lab 폴더를 기준으로 한다.</p></div>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>51</span></footer>
+</section>
+<section class="page">
+<div class="running">2.1.3 클로드 코드 실행해보기</div>
+<h2>신뢰 확인에서 작업 폴더를 점검한다</h2>
+<p>처음 프로젝트를 열 때 신뢰 확인이 표시될 수 있다. 자신의 실습 폴더인지 경로를 읽고 확인한다. 타인이 제공한 프로젝트에서는 실행 설정, 지침, Hook 등 파일을 먼저 검토해야 한다. 신뢰한 폴더라는 사실이 그 안의 모든 명령을 항상 실행해도 된다는 뜻은 아니다.</p>
+<pre>git rev-parse --show-toplevel
+claude</pre>
+<p>세션이 준비되면 “README.md를 읽고 프로젝트 목적을 한 문장으로 설명해 줘. 파일 수정은 조사 범위에서 제외해”라고 요청한다. 응답에서 README의 실제 문구를 근거로 삼았는지 본다. 읽기 확인이나 경로 오류가 발생하면 현재 디렉터리와 파일명을 먼저 확인한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>52</span></footer>
+</section>
+<section class="page">
+<div class="running">2.1.3 클로드 코드 실행해보기</div>
+<h2>실행 실패를 네 단계로 좁힌다</h2>
+<p>오류를 재현할 때는 설치, 인증, 연결, 프로젝트를 순서대로 확인한다. 버전 출력은 성공했는데 로그인이 실패하면 경로를 바꾸는 대신 인증을 확인한다. 인증되었지만 모델 호출이 실패하면 네트워크, 지원 모델과 계정 사용 범위, 오류 메시지를 비교한다.</p>
+<p>• 실행 파일 · claude --version이 동작하는가?</p>
+<p>• 계정 · 원하는 방식으로 로그인했는가?</p>
+<p>• 연결 · 공식 서비스로 연결할 수 있고 조직 프록시 설정이 맞는가?</p>
+<p>• 프로젝트 · 같은 디렉터리에서 README와 Git 상태가 예상대로 보이는가?</p>
+<p>각 단계에서 명령, 증상, 재현 조건을 한 줄로 남긴다. 설정을 여러 개 동시에 고치면 무엇이 문제였는지 비교하기 어렵다. 바꾼 요소 하나를 기록하고 초기 확인 명령을 다시 실행한다.</p>
+<p><a href="https://code.claude.com/docs/en/quickstart">첫 세션 안내</a></p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>53</span></footer>
+</section>
+<section class="page">
+<div class="running">2.1.4 VSCode 설치하기</div>
+<h3 class="subheading">2.1.4 VSCode 설치하기</h3>
+<h3 class="kind">에디터와 CLI가 같은 작업 공간을 보게 한다</h3>
+<p>Visual Studio Code는 공식 다운로드 페이지에서 OS에 맞는 버전을 설치한다. 기존 에디터가 있어도 이 절은 VS Code에서 파일 변경과 통합 터미널을 나란히 확인하는 기준을 제시한다. 설치 후 File 메뉴에서 학습 폴더를 열고, 탐색기 첫 화면에 README.md가 있는지 확인한다.</p>
+<p>통합 터미널을 열어 git rev-parse --show-toplevel과 claude --version을 실행한다. 결과가 외부 터미널과 다르면 실행 파일 경로나 작업 폴더가 서로 다르다. 특히 WSL 사용자는 상태 표시에서 연결 배포판을 확인하고, 통합 터미널이 해당 배포판의 셸인지 살핀다.</p>
+<p><a href="https://code.visualstudio.com/Download">Visual Studio Code 다운로드</a></p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>54</span></footer>
+</section>
+<section class="page">
+<div class="running">2.1.4 VSCode 설치하기</div>
+<h2>공식 확장을 확인하고 설치한다</h2>
+<p>확장 보기에서 Claude Code를 검색하고 게시자가 Anthropic인지 확인한다. 비슷한 이름의 확장이 여러 개일 수 있으므로 공식 문서에서 Marketplace를 여는 방법도 있다. 확장을 설치한 뒤 명령 팔레트에서 Claude Code 관련 명령을 찾아 패널을 연다.</p>
+<p>확장 패널은 선택 영역과 파일을 다루거나 변경을 확인할 때 편하다. 터미널에는 CLI 자체의 명령과 출력이 보인다. 이 장은 CLI를 기준으로 설명하되, 확장 화면에서 같은 폴더의 파일과 디프를 확인할 수 있게 구성한다.</p>
+<p>확장의 설치 위치가 로컬인지 WSL인지 살펴본다. 에디터의 연결 대상과 확장 실행 위치가 다르면 파일과 명령이 예상과 다른 환경을 가리킬 수 있다.</p>
+<p><a href="https://code.claude.com/docs/en/vs-code">Claude Code와 VS Code 연동</a></p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>55</span></footer>
+</section>
+<section class="page">
+<div class="running">2.1.4 VSCode 설치하기</div>
+<h2>읽기 결과와 편집 제안을 눈으로 확인한다</h2>
+<p>README.md를 열고 문서를 읽기만 하도록 요청한다. 응답의 제목과 설명이 열린 파일과 일치하는지 확인한다. 그다음 2.2절에서 테스트할 작은 변경을 별도 파일에 만들면, 탐색기와 소스 제어 보기에서 그 변경을 확인할 수 있다.</p>
+<p>• 탐색기에서 생성 위치가 프로젝트 루트인지 본다.</p>
+<p>• 소스 제어 보기에서 변경 대상 파일의 수를 확인한다.</p>
+<p>• 디프에 나타난 추가·삭제 행을 의도한 문장과 대조한다.</p>
+<p>새 파일은 일반 git diff에서 바로 보이지 않을 수 있다. VS Code의 소스 제어 보기 또는 git status --short로 미추적 파일을 확인한 다음, 실제 내용을 열어 검토한다. 표시 위치가 다르다는 이유로 변경이 없다고 판단하지 않는다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>56</span></footer>
+</section>
+<section class="page">
+<div class="running">2.1.4 VSCode 설치하기</div>
+<h2>동일 파일을 두 환경에서 수정하지 않는다</h2>
+<p>Windows와 WSL에 각각 저장소를 복제해 놓은 경우, VS Code가 Windows 사본을 열고 터미널은 WSL 사본을 실행할 수 있다. 그 결과 편집기는 변경을 표시하지만 테스트에서는 보이지 않는다. 경로를 비교해서 같은 저장소와 브랜치를 가리키는지 확인한다.</p>
+<pre>git rev-parse --show-toplevel
+git branch --show-current
+git status --short</pre>
+<p>세 출력은 경로, 브랜치, 변경 파일을 차례로 보여 준다. 터미널과 VS Code에서 열어 본 정보를 비교한다. 저장하지 않은 편집기의 버퍼도 원인이 될 수 있다. 테스트 전에 파일을 저장하고, 다시 상태를 확인한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>57</span></footer>
+</section>
+<section class="page">
+<div class="running">2.1.4 VSCode 설치하기</div>
+<h2>설치와 편집 검증 기록을 마친다</h2>
+<p>익히려는 환경이 정상인지 다음 네 가지로 확인한다. 버전 출력이 나온다. 인증이 준비되어 프로젝트를 설명할 수 있다. 에디터와 CLI에서 같은 README.md가 보인다. 요청 전후의 파일 변경 상태를 확인할 수 있다. 설치 확인은 이 조건을 만족할 때 끝난다.</p>
+<div class="note"><p>실습 기록 · OS / 터미널 / CLI 버전 / 에디터 연결 위치 / 저장소 경로 / 읽기 실습 결과</p></div>
+<p>이 기록을 텍스트로 남기면 새 컴퓨터에서 재현하기 쉽다. 인증 정보는 기록에서 빼고, 경로를 공유할 필요가 있다면 사용자 이름을 제외한 상대 경로를 쓴다. 다음 절에서는 고정된 작은 파일을 만들어 기존 동작과 변경 내용을 검증한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>58</span></footer>
+</section>
+<section class="page">
+<div class="running">2.2 첫 번째 대화: Hello, World</div>
+<h2>2.2 첫 번째 대화: Hello, World</h2>
+<h3 class="kind">가장 작은 변경에 완료 조건을 붙인다</h3>
+<p>프로젝트 루트에서 hello.py 한 파일을 만들고, 실행했을 때 Hello, World! 한 줄을 출력하는 실습을 한다. 이 장의 모델·명령·Hook 예시는 같은 폴더를 이어서 쓰지만 이 파일의 출력 계약은 그대로 유지한다. Python 3가 있다면 macOS·WSL에서 python3 --version, Windows에서 py -3 --version으로 확인한다.</p>
+<pre>claude</pre>
+<div class="note"><p>루트에 hello.py를 만들어 줘. 실행하면 Hello, World!와 줄바꿈 한 번을 출력해야 해. 새 의존성이나 설정 변경은 범위에서 제외해. 실행한 명령과 결과를 알려 줘.</p></div>
+<p>작은 실습의 의도는 출력 자체보다 변경을 읽고 검증하는 과정에 있다. 응답에 표시된 파일명과 실제 폴더의 파일명을 확인하고, 새로운 의존성이나 설정이 생겼다면 요청 범위와 대조한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>59</span></footer>
+</section>
+<section class="page">
+<div class="running">2.2 첫 번째 대화: Hello, World</div>
+<h2>기대 출력과 관찰 출력을 비교한다</h2>
+<p>Claude Code가 파일을 만들었다고 보고하면 hello.py를 열어 구현을 확인한다. 가장 작은 형태는 print 호출 한 줄이다. 이어서 해당 운영체제에 맞는 명령으로 직접 실행한다.</p>
+<pre>print(&quot;Hello, World!&quot;)
+python3 hello.py
+py -3 hello.py</pre>
+<p>위 첫 줄은 파일 내용이며, 둘째와 셋째 중 하나는 셸에서 실행하는 명령이다. 출력에 불필요한 빈 줄이나 다른 안내 문구가 들어갔는지 본다. Windows와 Unix의 줄바꿈 인코딩이 다를 수 있으므로 이후 자동 검증에는 Python 텍스트 모드로 결과를 읽는 방식이 유용하다.</p>
+<p>결과가 없으면 실행 디렉터리와 파일 이름부터 비교한다. 테스트에 실패했더라도 구현을 다시 맡기기 전에 실행한 명령과 실제 출력을 확보한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>60</span></footer>
+</section>
+<section class="page">
+<div class="running">2.2.1 클로드 코드 인터페이스와 편집 모드의 이해</div>
+<h3 class="subheading">2.2.1 클로드 코드 인터페이스와 편집 모드의 이해</h3>
+<h3 class="kind">입력창과 결과 영역을 읽는다</h3>
+<p>대화형 터미널의 입력창에는 자연어와 슬래시 명령을 입력한다. 응답 영역에는 모델 설명과 도구 활동, 권한 관련 표시가 나타날 수 있다. UI가 접어 보여 준 작업 내역이 있다면 필요한 경우 펼쳐 사용한 파일과 명령을 확인한다. 테마와 버전에 따라 표시 위치는 달라질 수 있다.</p>
+<p>“파일을 작성했다”는 응답은 주장이다. 탐색기의 파일 상태나 git status는 작업 결과를 관찰한 근거다. 실행 명령이 표시되면 어떤 파일을 실행했는지 확인한다. hello.py 바로 옆에 동일한 이름의 다른 사본이 있다면 경로 차이만으로도 결과가 달라질 수 있다.</p>
+<p><a href="https://code.claude.com/docs/en/interactive-mode">대화형 모드 안내</a></p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>61</span></footer>
+</section>
+<section class="page">
+<div class="running">2.2.1 클로드 코드 인터페이스와 편집 모드의 이해</div>
+<h2>Default 모드에서 첫 제안을 살핀다</h2>
+<p>Default는 권한 설정에 따라 필요한 때 승인을 요청하는 일반 작업 방식이다. 설치된 버전과 프로젝트의 권한 규칙에 따라 같은 동작도 프롬프트가 표시되는지 달라질 수 있다. 그래서 “항상 모든 파일 편집에 묻는다”는 식으로 해석하기 어렵다.</p>
+<p>승인창이 표시되면 도구 이름, 대상 경로와 호출 인자를 읽는다. 이번 실습은 hello.py만 변경한다. 패키지 설치나 범위를 벗어난 파일 실행이 나타나면 필요한 이유를 먼저 확인한다. 시스템에 이미 허용 규칙이 있다면 승인창이 생략될 수 있으므로 결과 디프는 항상 확인한다.</p>
+<div class="note"><p>연습 · 파일 생성 제안과 명령 실행 제안이 각각 어떤 결과를 만들지, 승인 전에 한 문장으로 설명한다.</p></div>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>62</span></footer>
+</section>
+<section class="page">
+<div class="running">2.2.1 클로드 코드 인터페이스와 편집 모드의 이해</div>
+<h2>Plan 모드에서 구현 전에 읽는다</h2>
+<p>Plan 모드는 구현을 시작하기 전에 요구와 코드 구조를 조사하고 계획을 검토할 때 쓴다. 실습에서는 “hello.py를 만들기 전에 현재 폴더의 파일과 실행 방법을 확인하고 계획만 제시해 줘”라고 요청한다. 변경 계획을 읽고 범위와 검증 방법이 적혀 있는지 확인한다.</p>
+<pre>/plan</pre>
+<p>세션의 명령 메뉴 또는 모드 표시에서 현재 상태를 확인한다. 같은 요청이라도 실제 파일 변경은 실행할 모드와 규칙이 적용되는 단계에서 이뤄진다. 계획을 받아들인 뒤에만 구현을 진행할 필요가 있는 작업이라면, 계획과 변경의 경계에서 무엇을 승인했는지 표시한다.</p>
+<p><a href="https://code.claude.com/docs/en/permissions">권한 모드와 도구 승인</a></p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>63</span></footer>
+</section>
+<section class="page">
+<div class="running">2.2.1 클로드 코드 인터페이스와 편집 모드의 이해</div>
+<h2>편집을 자동으로 수락할 범위를 정한다</h2>
+<p>Accept Edits 계열 모드는 지정된 편집 작업의 확인 빈도를 줄이는 데 쓰인다. 파일 편집과 셸 명령 승인에는 각기 다른 규칙이 적용될 수 있다. 현재 작업의 범위와 워크스페이스 경로를 확인하고, 모드 표시에서 실제로 선택된 상태를 읽는다.</p>
+<p>작은 학습 저장소의 hello.py는 수정 범위를 바로 검토할 수 있다. 반면 여러 사람이 쓰는 공용 설정이나 작업 중인 파일은 변경을 먼저 읽고 승인하는 단계가 유리하다. 모드는 목표를 달성하는 수단이며, 열어 둔 폴더에서 일어난 변경을 검토하는 절차를 대체하지 않는다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>64</span></footer>
+</section>
+<section class="page">
+<div class="running">2.2.1 클로드 코드 인터페이스와 편집 모드의 이해</div>
+<h2>편집 제안을 거절하거나 중단했을 때</h2>
+<p>제안이 목적과 다르면 승인하지 않고 이유를 알려 준다. 예를 들어 “이 실습에서 패키지 설치는 필요 없다. Python 표준 출력으로 한 파일만 작성해 줘”라고 범위를 다시 적는다. 이미 실행된 작업을 중단했다면 새 작업을 시작하기 전에 디렉터리 상태를 확인한다.</p>
+<pre>git status --short
+git diff</pre>
+<p>미추적 파일은 git diff에 나타나지 않을 수 있다. git status와 편집기에서 파일을 열어 잔여 변경을 확인한다. 본인이 이미 편집하던 파일이 있다면 그 내용과 실습 변경을 구분해 보관한다. 취소 동작을 했다는 이유로 모든 파일이 시작 상태로 돌아갔다고 가정하지 않는다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>65</span></footer>
+</section>
+<section class="page">
+<div class="running">2.2.1 클로드 코드 인터페이스와 편집 모드의 이해</div>
+<h2>첫 세션의 결과를 한 줄로 기록한다</h2>
+<p>이 실습의 완료 조건은 “hello.py가 성공적으로 실행됐다”처럼 쓰기보다 확인에 필요한 정보를 함께 넣는 편이 좋다. 예를 들어 “학습 저장소 루트 hello.py를 python3으로 실행했고, stdout에 Hello, World! 한 줄이 나왔다”라고 기록한다.</p>
+<div class="note"><p>점검 · 변경한 파일, 실행한 명령, 실제 출력, 작업 중 선택한 모드를 적는다.</p></div>
+<p>실습 후에는 두 가지를 비교한다. 어시스턴트가 적은 보고와 내가 본 출력이 일치하는가? 권한 창에서 승인한 행위와 실제 파일 변화가 일치하는가? 이후 모델과 명령어를 바꿔도 같은 증거를 확인한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>66</span></footer>
+</section>
+<section class="page">
+<div class="running">2.3.1 Opus, Sonnet, Haiku 비교</div>
+<h2>2.3 클로드 모델 계열 이해하기</h2>
+<h3 class="subheading">2.3.1 Opus, Sonnet, Haiku 비교</h3>
+<h3 class="kind">모델 이름은 선택을 위한 출발점이다</h3>
+<p>Claude Code에서 모델 계열을 고르는 일은 구현 방식을 고르는 것과 닮았다. 복잡한 변화를 분석하는 데 걸리는 시간, 응답 지연, 사용 한도, 최종 리뷰 비용을 함께 고려한다. Opus, Sonnet, Haiku라는 이름은 비교의 시작점이다. 계정에 나타나는 실제 모델과 제공 경로에 따라 선택 가능한 버전과 기능이 달라진다.</p>
+<pre>/model</pre>
+<p>세션에서 모델 메뉴를 열고 실제 선택할 수 있는 항목을 확인한다. 해당 UI 또는 상태 표시에서 활성 모델을 기록한다. 이 장의 모델 설명은 계열의 일반적 용도이며, 작업마다 성능이나 비용이 같다는 보장은 아니다.</p>
+<p><a href="https://code.claude.com/docs/en/model-config">모델 구성과 모델 별칭</a></p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>67</span></footer>
+</section>
+<section class="page">
+<div class="running">2.3.1 Opus, Sonnet, Haiku 비교</div>
+<h2>Haiku · 범위가 좁고 답을 빨리 대조할 수 있는 일</h2>
+<p>짧은 설명, 파일 위치 조사, 테스트 결과의 첫 요약처럼 결과를 빠르게 대조할 수 있는 작업에서 가벼운 후보를 먼저 시험해 볼 수 있다. 예를 들어 학습 폴더의 텍스트 문서가 어떤 내용인지 세 줄로 요약하는 일이다. 다루는 파일이 명확하고, 요약이 틀렸을 때 직접 비교하기 쉽다.</p>
+<div class="note"><p>README.md와 hello.py를 읽어 초보자가 실행하는 순서를 두 단계로 적어 줘. 파일 경로를 함께 적고 편집은 하지 마.</p></div>
+<p>요약이 틀렸다면 모델을 먼저 바꾸기 전에 입력과 작업 지시를 확인한다. 파일 범위와 사용 플랫폼이 정확히 주어졌는지 본 뒤 결과를 비교한다. 빠른 모델을 사용해도 구현을 승인하는 기준은 프로젝트의 실제 내용이다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>68</span></footer>
+</section>
+<section class="page">
+<div class="running">2.3.1 Opus, Sonnet, Haiku 비교</div>
+<h2>Sonnet · 범위와 검증 기준이 있는 일상 변경</h2>
+<p>함수 한두 개를 고치거나 관련 테스트를 추가하는 작업에는 계획과 검증을 모두 다룰 수 있는 범용 후보가 유용하다. TODO 목록에 조회 조건을 추가할 때는 대상 코드, 기본 동작, 필터 적용 시점, 테스트 범위를 명시한다. 작업이 적절히 작으면 모델을 바꾸지 않고도 여러 가설을 확인하기 쉽다.</p>
+<div class="note"><p>목록 조회 한 곳과 관련 테스트만 수정해 줘. 조건이 없을 때의 응답을 유지하고, 필터는 페이지 나누기 전에 적용해. 기존 검증 명령과 결과를 적어 줘.</p></div>
+<p>첫 답변보다 최종 변경 디프를 평가한다. 예를 들어 쿼리의 필터 위치가 바뀌고 테스트가 그 차이를 잡는지 본다. 예상보다 작업 범위가 커진다면 요구사항을 한번 더 분해하거나 관련 자료를 보완한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>69</span></footer>
+</section>
+<section class="page">
+<div class="running">2.3.1 Opus, Sonnet, Haiku 비교</div>
+<h2>Opus · 근거를 종합하고 여러 판단을 비교하는 일</h2>
+<p>여러 패키지의 호출자가 얽혀 있거나 설계 후보마다 다른 이전 비용이 생긴다면, 복잡한 분석을 다루는 모델을 검토할 수 있다. 예를 들어 필터의 기본 동작을 바꿀 때 화면·요약 서비스·배치 작업이 모두 영향을 받는지 파악하는 상황이다.</p>
+<div class="note"><p>기존 호출자를 근거 파일과 함께 분류해 줘. 선택형 옵션, 기존 기본값 변경, 새 API 추가의 장단점을 비교하고 정보가 없어 보류한 판단을 적어 줘.</p></div>
+<p>길고 자세한 보고서 자체는 설계 승인 기준이 아니다. 각 후보 설명에 실제 파일과 호출 근거가 있는지 보고, 가장 중요한 계약 하나는 사람이 직접 따라가 본다. 분석 지연과 한도 사용량도 기록해 일상적인 작업으로 확대할 가치가 있는지 비교한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>70</span></footer>
+</section>
+<section class="page">
+<div class="running">2.3.2 용도별 모델 선택 가이드</div>
+<h3 class="subheading">2.3.2 용도별 모델 선택 가이드</h3>
+<h3 class="kind">작업 특성으로 첫 후보를 고른다</h3>
+<p>먼저 한 턴에서 원하는 산출물을 분명히 적는다. 출력이 짧은 설명이면 읽을 자료의 범위를 지정한다. 수정과 검증이 필요한 작업이면 변경할 파일과 완료 조건을 적는다. 여러 시스템을 함께 바꾸는 작업이면 조사와 설계 검토부터 나눈다.</p>
+<p>• 문서에서 명시된 한 항목을 찾는다 · 빠른 후보로 시작하고 원문과 대조한다.</p>
+<p>• 구현과 회귀 테스트를 작성한다 · 일상 변경에 적합한 후보로 시작해 디프와 실행 결과를 본다.</p>
+<p>• 여러 팀에 영향을 주는 구조 변경을 평가한다 · 복잡한 분석의 후보를 비교하고 계약별 근거를 검토한다.</p>
+<p>사용할 수 있는 계열이 하나뿐이어도 이 기준은 적용된다. 모델 변경을 요구하는 문제인지, 정보가 부족하거나 범위가 너무 큰 문제인지 먼저 구분한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>71</span></footer>
+</section>
+<section class="page">
+<div class="running">2.3.2 용도별 모델 선택 가이드</div>
+<h2>같은 과제로 비교하고 기록한다</h2>
+<p>모델 두 개를 시험할 때는 같은 저장소 시점, 같은 요청, 같은 권한 범위를 사용한다. 앞선 대화에서 받은 해답을 다음 후보의 입력에 주면 두 결과를 직접 비교하기 어렵다. 각 후보마다 별도 세션에서 같은 기준으로 관찰한다.</p>
+<div class="note"><p>목록 쿼리에서 조건과 페이지 나누기가 적용되는 순서를 조사해 줘. 해당 함수와 근거 줄을 명시하고, 아직 확인할 수 없는 부분은 따로 알려 줘.</p></div>
+<p>응답 시간, 맞힌 근거의 수, 누락된 정보와 검토에 걸린 시간을 적는다. 결과가 둘 다 오래 걸렸다면 파일을 너무 넓게 읽도록 요청했는지 살펴본다. 실패가 특정 후보의 추론 부족인지, 두 후보에 공통으로 부족한 자료 때문인지도 분리한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>72</span></footer>
+</section>
+<section class="page">
+<div class="running">2.3.2 용도별 모델 선택 가이드</div>
+<h2>사용 한도와 지연 시간을 함께 본다</h2>
+<p>모델 선택에는 응답 한 번의 품질 외에 팀의 작업 비용도 포함된다. 빠른 요약을 여러 번 반복해 시간을 잃을 수 있고, 큰 모델에 간단한 변경을 모두 맡기면 지연이나 사용 한도가 부담이 될 수 있다. 비용 비교는 현재 계정 방식과 제공 경로에서 확인할 수 있는 수치를 기준으로 한다.</p>
+<p>• 같은 작업을 몇 번 고쳐야 했는가?</p>
+<p>• 근거를 검토하고 테스트하는 데 사용한 시간은 얼마인가?</p>
+<p>• 사용량이나 한도 안내에서 관찰한 변화가 있는가?</p>
+<p>어떤 항목이 큰지에 따라 후보를 바꾼다. 테스트 실패 원인이 입력의 모호함이라면 조건을 추가한다. 복잡한 설계 대안 비교에서 반복적으로 근거가 빠졌다면 모델과 추론 설정을 함께 검토한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>73</span></footer>
+</section>
+<section class="page">
+<div class="running">2.3.2 용도별 모델 선택 가이드</div>
+<h2>팀에 남길 간단한 선택 기록</h2>
+<p>모델을 정할 때 계열만 적어 두면 같은 이름이 다음 시점에 다른 버전을 가리킬 수 있다. 중요한 실험은 날짜, 활성 모델 표시, CLI 버전, 작업 크기, 선택 이유를 한 줄로 남긴다. 기본 모델 공지는 자주 변할 수 있으므로 장기 기준에 구체적인 모델 이름을 강제할 이유가 있는지 판단한다.</p>
+<div class="note"><p>선택 기록 예시 · 2026년 12월 / 활성 모델 표시 / 조사 목적 / 회귀 테스트 두 개 / 분석 근거 검토 완료</p></div>
+<p>팀에 전달할 때는 모델 이름보다 산출물 검토 방법을 자세히 쓴다. 작업자마다 선택지가 달라져도 “호출 근거와 테스트 결과를 제출한다”는 기준은 공동으로 사용할 수 있다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>74</span></footer>
+</section>
+<section class="page">
+<div class="running">2.3.3 Extended Thinking 모드</div>
+<h3 class="subheading">2.3.3 Extended Thinking 모드</h3>
+<h3 class="kind">추론에 사용할 예산을 조절하는 이유</h3>
+<p>Extended Thinking은 모델이 답을 만들기 전에 더 깊이 추론하도록 돕는 기능 계열이다. Claude Code에서 실제로 고를 수 있는 방식은 모델과 제공 경로, 버전에 따라 다를 수 있다. 현재 클라이언트에서는 지원 모델의 effort 설정을 조절하는 방법이 제공된다.</p>
+<p>요구사항이 여러 시스템에 걸쳐 있거나 관찰 결과가 서로 모순될 때 더 깊은 분석을 시도할 수 있다. 반면 경로 하나를 찾는 작업은 파일 표본과 예상 결과를 제대로 주는 것이 더 직접적이다. 추론 설정을 높여도 모델에 제공하지 않은 내부 계약이나 운영 수치를 확인할 수는 없다.</p>
+<p><a href="https://code.claude.com/docs/en/model-config">추론 수준 설정</a></p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>75</span></footer>
+</section>
+<section class="page">
+<div class="running">2.3.3 Extended Thinking 모드</div>
+<h2>높인 추론이 도움이 되는 입력을 만든다</h2>
+<p>첫 페이지가 비는 버그를 분석한다고 하자. 의심되는 원인으로 정렬 순서, 필터 위치, 데이터 부족이 있다. 모든 가능성을 열어 둔 채 “잘 생각해 줘”라고 요청하기보다, 재현 입력과 관찰된 응답, 확인할 가설을 제시한다.</p>
+<div class="note"><p>완료 항목이 앞에 있고 페이지 크기가 1일 때 첫 페이지가 비었다. 필터 적용 순서와 데이터 요청 순서를 후보로 비교해 줘. 각 가설을 지지하는 파일·함수 근거와 구분할 테스트를 적어 줘.</p></div>
+<p>상세한 분석 결과를 받은 뒤에는 가설을 하나씩 테스트한다. 설명이 풍부하더라도 증거를 확인했다는 주장과 추측은 구분한다. 구현을 변경하기 전에 어느 입력으로 차이를 검증할지 먼저 정한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>76</span></footer>
+</section>
+<section class="page">
+<div class="running">2.3.3 Extended Thinking 모드</div>
+<h2>결과 품질을 검증할 질문</h2>
+<p>추론 수준의 효용을 보려면 테스트할 판단을 정해 둔다. 예를 들어 “필터 적용 위치를 정확히 설명했는가”, “옵션을 생략한 호출을 검토했는가”, “실패를 구분하는 테스트가 기존 코드에서 실패하는가”로 평가할 수 있다.</p>
+<p>응답이 길거나 사례가 많다고 해서 근거가 더 정확한 것은 아니다. 프로젝트 지침에 없는 규칙을 덧붙인 경우 그 가정을 표시하게 하고, 팀이 정할 내용인지 이미 코드로 확인 가능한 내용인지 구분한다. 실제 테스트와 파일을 기준으로 결론을 고른다.</p>
+<div class="note"><p>연습 · 기본 추론 설정과 한 단계 조정한 설정을 같은 자료로 비교하고, 정확해진 근거와 추가된 검토 시간을 각각 적는다.</p></div>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>77</span></footer>
+</section>
+<section class="page">
+<div class="running">2.3.4 클로드 코드에서 Thinking 모드 변화 및 사용법</div>
+<h3 class="subheading">2.3.4 클로드 코드에서 Thinking 모드 변화 및 사용법</h3>
+<h3 class="kind">세션에서 모델과 effort를 확인한다</h3>
+<p>지원되는 세션에서는 /model로 활성 모델을 확인하고, /effort에서 적용 가능한 수준을 확인한다. 지원 모델과 계정이 다르면 메뉴의 선택지가 달라질 수 있다. 특정 수준을 쓰기 전에 UI가 실제로 보여 주는 범위를 기준으로 한다.</p>
+<pre>/model
+/effort</pre>
+<p>별도의 셸에서 단일 세션 옵션을 확인할 때는 claude --help와 공식 문서를 본다. CLI가 지원한다면 --effort로 시작 시 수준을 지정할 수 있다. 설정을 바꾼 직후 이미 실행 중인 답변과 다음 턴의 표시가 다를 수 있으니 적용된 다음 요청부터 비교한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>78</span></footer>
+</section>
+<section class="page">
+<div class="running">2.3.4 클로드 코드에서 Thinking 모드 변화 및 사용법</div>
+<h2>오래된 사용법을 현재 설치와 대조한다</h2>
+<p>이전 안내의 키 조합이나 키워드가 현재 제품과 동일하게 작동한다고 가정하지 않는다. 문서에 특정 키워드가 설명돼 있어도 지원 모델과 공급 경로에서 효과가 달라질 수 있다. 현재 세션에서 보이는 /effort 메뉴와 모델 상태를 사용하면 의도한 설정을 판단하기 쉽다.</p>
+<p>개인 설정과 프로젝트 설정, 환경 변수, 조직 제한이 함께 적용될 수 있다. UI에서 고른 값과 실제 수준에 차이가 있다면 환경과 관리 설정을 검사한다. 모든 수준을 사용할 수 있게 설정을 확대하기보다, 현재 조직 정책 안에서 재현 가능한 실험을 기록한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>79</span></footer>
+</section>
+<section class="page">
+<div class="running">2.3.4 클로드 코드에서 Thinking 모드 변화 및 사용법</div>
+<h2>작은 과제로 변경 전후를 비교한다</h2>
+<p>1장의 목록 사례에서 필터를 페이지 나누기 전에 적용하도록 설계했었다. 이번에는 이 설계를 설명하는 응답을 비교한다. 같은 프롬프트를 별도 세션이나 분리된 테스트로 실행하고, 모델, effort, 전달한 자료와 결과를 기록한다.</p>
+<div class="note"><p>기존 API 응답을 유지하면서 목록 필터를 추가하는 설계를 제안해 줘. 페이지 빈 결과를 유발하는 입력 한 가지와 해당 테스트의 기대값을 써 줘.</p></div>
+<p>결과 비교의 중심은 모델이 발견한 계약과 테스트의 품질이다. 원하는 답이 누락됐으면 문제를 더 정확히 서술하거나 관련 코드를 추가한다. 그 뒤에 설정 조정이 검증 결과를 바꾸는지 본다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>80</span></footer>
+</section>
+<section class="page">
+<div class="running">2.4.1 꼭 알아야 할 필수 명령어</div>
+<h2>2.4 기본 명령어(슬래시 커맨드)와 사용법 익히기</h2>
+<h3 class="subheading">2.4.1 꼭 알아야 할 필수 명령어</h3>
+<h3 class="kind">설치된 명령 메뉴에서 시작한다</h3>
+<p>슬래시 명령은 대화형 세션의 입력창에서 사용한다. 셸의 명령행에서는 claude를 실행하거나 CLI 플래그를 넘긴다. 두 입력 위치를 먼저 구분하면 “명령을 찾을 수 없음”이 어디서 나왔는지 알 수 있다.</p>
+<pre>/
+/help
+/status</pre>
+<p>세션에서 슬래시 하나를 입력해 메뉴를 연다. 이름을 입력하면 검색할 수 있다. /help는 사용 가능한 안내를, /status는 세션이나 설정 관련 상태를 확인하는 데 쓰인다. 메뉴와 상태 화면이 다른 환경에서 다르게 보이면 버전과 제공 경로를 확인한다.</p>
+<p><a href="https://code.claude.com/docs/en/commands">세션 명령 목록</a></p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>81</span></footer>
+</section>
+<section class="page">
+<div class="running">2.4.1 꼭 알아야 할 필수 명령어</div>
+<h2>/model과 /permissions로 작업 전 상태를 확인한다</h2>
+<p>작업을 시작할 때 어떤 모델로 실행되는지 예상과 일치하는지 본다. 이후 /permissions에서 승인 규칙을 확인한다. 한 번만 승인할 편집을 지속 허용으로 바꾸면 이후 다른 세션에서도 범위가 달라질 수 있으므로 저장되는 수준을 확인한다.</p>
+<pre>/model
+/permissions</pre>
+<p>팀 실습에서 메뉴에 특정 모델이나 규칙이 나타나지 않는다면 계정과 조직 설정을 확인한다. 이 장에서는 실습 프로젝트의 읽기·편집·로컬 실행 범위 안에서 작업한다. 분석하고자 하는 코드가 원격 서비스에 접속한다면 실행보다 먼저 해당 명령을 읽고 대상 환경을 확인한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>82</span></footer>
+</section>
+<section class="page">
+<div class="running">2.4.1 꼭 알아야 할 필수 명령어</div>
+<h2>/init과 /memory로 지침을 확인한다</h2>
+<p>/init으로 프로젝트 지침 초안을 만들 수 있다. 기존 CLAUDE.md가 있다면 먼저 내용을 읽는다. 새 문서를 생성했으면 git status로 파일을 찾고, 프로젝트에 실제로 존재하는 실행 명령과 경로만 유지한다.</p>
+<pre>/init
+/memory</pre>
+<p>/memory는 세션에 적용되는 지침이나 메모리 관련 항목을 확인하는 출발점이다. 초안에 나온 설명을 그대로 따르면 오래된 테스트 명령을 실행할 수 있다. 패키지 설정과 README를 대조하고, 운영 절차 또는 사람의 승인 조건은 실제 팀 기준을 입력한다. 지침 작성과 적용 범위는 2.5절에서 실습한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>83</span></footer>
+</section>
+<section class="page">
+<div class="running">2.4.1 꼭 알아야 할 필수 명령어</div>
+<h2>/context와 /compact로 긴 세션을 관리한다</h2>
+<p>대화가 길어지면 현재 문맥을 차지하는 지침, 도구 결과, 대화 기록을 살펴본다. /context가 제공되는 세션에서는 문맥 사용을 확인할 수 있다. /compact는 앞선 내용을 요약해 다음 작업에 필요한 여유를 만드는 데 쓴다.</p>
+<pre>/context
+/compact</pre>
+<p>압축 전에 다음에 필요한 계약, 열어 본 파일, 실패한 테스트를 짧게 남긴다. 압축 후의 답변이 중요한 결정을 기억하는지 확인하고, 빠진 근거가 있다면 다시 제공한다. 원본과 완전히 같은 세부 정보가 유지될 것이라고 가정하면 회귀 테스트나 설계 제약이 누락될 수 있다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>84</span></footer>
+</section>
+<section class="page">
+<div class="running">2.4.1 꼭 알아야 할 필수 명령어</div>
+<h2>/clear와 세션 재개를 구분한다</h2>
+<p>새로운 목표를 시작할 때 이전 대화의 목표를 계속 끌고 갈 이유가 있는지 판단한다. /clear는 현재 대화의 문맥을 새로 시작할 때 쓸 수 있고, /resume은 제공되는 세션 목록에서 작업을 이어갈 때 사용할 수 있다. 세션을 고르기 전에 현재 작업 경로와 저장된 상태를 확인한다.</p>
+<pre>/clear
+/resume</pre>
+<p>대화를 비워도 파일 변경까지 자동으로 복원되는 것은 아니다. 작업을 종료하기 전에 git status를 확인하고, 이어갈 사람을 위해 이전 판단이 담긴 경로나 테스트를 남긴다. 새 세션에서는 변경 목표와 수용 조건을 다시 짧게 적는 편이 안전하다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>85</span></footer>
+</section>
+<section class="page">
+<div class="running">2.4.2 자주 쓰는 단축키</div>
+<h3 class="subheading">2.4.2 자주 쓰는 단축키</h3>
+<h3 class="kind">Esc로 진행 중인 일을 멈출 때</h3>
+<p>터미널 세션에서 Esc로 현재 작업을 중단할 수 있는 경우가 있다. 작업이 진행 중이었다면 어떤 도구 작업이 실제로 일어났는지 확인한다. 화면에 응답 표시가 끊겨도 디스크에 이미 기록된 변경이 있을 수 있다.</p>
+<pre>git status --short
+git diff</pre>
+<p>중단 후에는 먼저 남은 변경을 보고, 다음 요청에서 어떤 부분을 이어갈지 지정한다. 예를 들어 “파일은 이미 생성됐으니 재작성 없이 실행만 검증해 줘”처럼 말한다. 터미널이나 에디터의 키 매핑이 다르면 /help와 해당 UI의 단축키 안내에서 실제 동작을 확인한다.</p>
+<p><a href="https://code.claude.com/docs/en/interactive-mode">대화형 모드의 키보드 단축키</a></p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>86</span></footer>
+</section>
+<section class="page">
+<div class="running">2.4.2 자주 쓰는 단축키</div>
+<h2>Shift+Tab과 모드 표시를 함께 본다</h2>
+<p>터미널에서 Shift+Tab은 사용 가능한 권한 모드를 순환하는 데 쓰이는 경우가 있다. 환경에 따라 이 키를 터미널이 먼저 처리할 수 있으므로, 입력 뒤 화면의 모드 표시를 확인한다. 계획을 검토하는 중에 의도치 않게 편집이 가능한 상태로 전환되지 않았는지 살핀다.</p>
+<p>키 입력이 동작하지 않으면 세션의 명령 메뉴나 명시적인 모드 옵션을 사용한다. 단축키를 외우는 것보다 현재 모드를 읽을 수 있는 것이 중요하다. 작업 로그에 모드를 기록하면 같은 프롬프트로 서로 다른 동작이 발생했을 때 원인을 찾기 쉽다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>87</span></footer>
+</section>
+<section class="page">
+<div class="running">2.4.2 자주 쓰는 단축키</div>
+<h2>여러 줄을 입력하는 방법을 확인한다</h2>
+<p>요구사항과 완료 조건을 줄 단위로 나눠 입력하면 읽기 쉽다. 줄바꿈 단축키는 터미널·에디터마다 다르게 전달될 수 있다. 현재 인터페이스의 안내를 확인하고, 긴 프롬프트는 로컬 편집기에서 작성한 뒤 전체 내용을 확인해 붙여 넣는 방법도 쓴다.</p>
+<div class="note"><p>작업: hello.py의 동작을 검토한다. 범위: 코드 편집 없이 관련 파일 두 개만 읽는다. 결과: 실행 방법과 기대 출력을 두 줄로 보고한다.</p></div>
+<p>붙여넣은 텍스트에 오래된 경로, 인증 문자열, 다른 작업의 문장이 섞이지 않았는지 확인한다. Enter는 제출 의미로 쓰일 수 있으므로, 여러 줄 편집이 끝났는지 확인한 뒤 보낸다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>88</span></footer>
+</section>
+<section class="page">
+<div class="running">2.4.3 프롬프트 내 특수 문법</div>
+<h3 class="subheading">2.4.3 프롬프트 내 특수 문법</h3>
+<h3 class="kind">@로 근거 파일을 지목한다</h3>
+<p>대화형 인터페이스에서 @ 참조나 파일 선택 기능을 사용할 수 있다면 읽어야 할 파일을 명시한다. 이렇게 하면 “이 파일” 같은 표현이 어느 파일을 뜻하는지 분명해진다. 메뉴가 지원되지 않는 환경에서는 같은 경로를 텍스트로 써도 된다.</p>
+<div class="note"><p>@README.md의 실행 방법과 @hello.py의 실제 출력을 비교해 줘. 수정은 하지 말고 설명이 달라지는 부분을 보고해 줘.</p></div>
+<p>참조 경로를 선택한 뒤 출력에서 실제 파일명과 근거를 확인한다. 큰 디렉터리를 통째로 지정할 경우 성능이나 문맥 사용에 영향을 줄 수 있으므로, 처음에는 파일을 좁혀 비교한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>89</span></footer>
+</section>
+<section class="page">
+<div class="running">2.4.3 프롬프트 내 특수 문법</div>
+<h2>!를 쓸 때는 셸 실행이라는 점을 기억한다</h2>
+<p>일부 대화형 CLI에서는 입력 맨 앞의 !가 Bash 모드나 직접 명령 실행과 관련된다. 현재 인터페이스의 도움말로 동작을 확인한다. 자연어의 강조 기호와 셸 명령 시작자를 잘못 섞으면 의도와 다른 입력이 될 수 있다.</p>
+<pre>!git status --short</pre>
+<p>위 예시는 대화형 입력창의 Bash 모드가 지원되는 경우를 설명한다. 일반 터미널에서는 앞의 느낌표 없이 git status --short를 실행한다. 모델에게 명령 실행을 요청하는 일과 현재 셸에서 사용자가 직접 명령하는 일은 결과 표시와 실행 주체가 다르다. 한 번에 간단한 읽기 명령부터 실행해 구분한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>90</span></footer>
+</section>
+<section class="page">
+<div class="running">2.4.3 프롬프트 내 특수 문법</div>
+<h2>입력 위치와 첫 글자에 주의한다</h2>
+<p>슬래시 명령은 입력의 시작 부분에서 해석된다. 문장 중간에서 “/model을 설명해 줘”라고 묻는 경우와, 입력 첫 토큰에 /model을 쓰는 경우는 다르다. 파일 경로에도 슬래시가 들어갈 수 있으니 파일 입력의 위치를 명확히 한다.</p>
+<p>줄바꿈으로 첫 문장에 명령 이름을 적을지, 자연어 요청으로 보낼지 정한다. 여러 작업을 한 문장에 섞을 때는 실행 의도를 명확히 표현한다. 대화로 묻는 작업은 요청 조건을 써 주고, 세션 조작은 슬래시 메뉴에서 선택하면 오해를 줄일 수 있다.</p>
+<p><a href="https://code.claude.com/docs/en/commands">명령 인식과 인수</a></p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>91</span></footer>
+</section>
+<section class="page">
+<div class="running">2.4.4 대화 모드 vs 단일 명령 모드</div>
+<h3 class="subheading">2.4.4 대화 모드 vs 단일 명령 모드</h3>
+<h3 class="kind">대화 모드에서 작업을 이어간다</h3>
+<p>대화 모드에서는 중간 결과를 보고 다음 지시를 보낼 수 있다. 예를 들어 먼저 README만 읽게 한 뒤, 명령어가 실제 프로젝트에서 맞는지 확인하고, 그 결과에 맞춰 편집을 요청한다. 요구사항의 빈 부분을 조사하고 정하는 작업에 어울린다.</p>
+<pre>claude
+claude &quot;README를 읽고 실행 방법을 설명해 줘&quot;</pre>
+<p>첫 번째는 빈 입력으로 대화를 시작하고, 둘째는 첫 요청을 함께 넘긴다. 초기 프롬프트가 있어도 대화형 세션일 수 있다. 뒤이어 실행 결과를 보고 추가 제약을 알려 주며 합의한 범위를 점검한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>92</span></footer>
+</section>
+<section class="page">
+<div class="running">2.4.4 대화 모드 vs 단일 명령 모드</div>
+<h2>단일 명령 모드로 좁은 작업을 실행한다</h2>
+<p>-p는 요청을 실행하고 종료하는 방식이다. 구조화 출력이 필요하면 지원되는 출력 형식을 CLI 문서에서 확인한다. 비대화형 환경에서는 권한 승인과 입력 처리가 대화형과 다를 수 있으므로 허용 범위를 준비해 둔다.</p>
+<pre>claude -p &quot;README.md를 읽고 실행 방법을 두 줄로 정리해 줘&quot;
+claude -p --output-format json &quot;hello.py의 출력 내용을 설명해 줘&quot;</pre>
+<p>응답 텍스트와 프로세스 종료 상태는 다른 정보다. 모델 응답에 ‘성공’이 들어 있어도 테스트 명령이 성공했다는 직접 증거는 아니다. 자동화에서 결과를 이용하려면 출력 형식과 검증 기준을 정하고 오류일 때 후속 단계가 어떻게 동작할지 확인한다.</p>
+<p><a href="https://code.claude.com/docs/en/cli-reference">CLI 명령과 출력 형식</a></p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>93</span></footer>
+</section>
+<section class="page">
+<div class="running">2.4.4 대화 모드 vs 단일 명령 모드</div>
+<h2>표준 입력으로 자료를 전달한다</h2>
+<p>실행 로그나 짧은 텍스트를 표준 입력으로 전달할 수 있다. Unix 계열 셸과 PowerShell은 파일을 읽는 명령 및 인용 규칙이 다르므로, 자신이 쓰는 셸의 문법을 사용한다. 예제의 README에는 실습 내용만 있어야 한다.</p>
+<pre>cat README.md | claude -p &quot;입력에서 실행 안내만 추려 줘&quot;
+Get-Content README.md -Raw | claude -p &quot;입력의 실행 안내를 요약해 줘&quot;</pre>
+<p>첨부하는 데이터는 모델에 제공될 수 있다. 환경 변수의 전체 덤프나 인증 정보가 담긴 로그를 그대로 넘기지 않는다. 입력의 목적을 확인하고 분석에 필요한 부분만 전달한다. 먼저 작은 파일에서 동작을 확인하고 자동화로 확대한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>94</span></footer>
+</section>
+<section class="page">
+<div class="running">2.4.5 커스텀 슬래시 명령어 만들기</div>
+<h3 class="subheading">2.4.5 커스텀 슬래시 명령어 만들기</h3>
+<h3 class="kind">이전 명령 파일과 현재 Skill 구조를 이해한다</h3>
+<p>프로젝트에 .claude/commands/ 아래 명령 파일이 이미 있을 수 있다. 기존 파일 방식의 동작을 확인하고 팀 규칙에 맞춰 유지할 수 있다. 새 예제는 같은 슬래시 호출을 지원하면서 참고 자료를 함께 담기 쉬운 Skill 구조를 사용한다.</p>
+<pre>.claude/
+  skills/
+    hello-review/
+      SKILL.md</pre>
+<p>폴더 이름은 호출 이름과 관련된다. 예제는 hello.py의 출력과 README 안내를 비교해 보고서만 만드는 워크플로다. 실제 파일을 편집하거나 푸시하는 일이 없어 작은 학습 환경에서 동작을 확인할 수 있다.</p>
+<p><a href="https://code.claude.com/docs/en/skills">커스텀 명령과 Skill</a></p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>95</span></footer>
+</section>
+<section class="page">
+<div class="running">2.4.5 커스텀 슬래시 명령어 만들기</div>
+<h2>hello-review 명령 파일을 생성한다</h2>
+<p>아래 내용을 .claude/skills/hello-review/SKILL.md에 저장한다. 처음에는 경로와 본문만 있는 작은 Skill로 시작한다. 앞부분의 YAML은 파일 맨 처음에 놓고 구분선과 들여쓰기를 유지한다.</p>
+<pre>---
+name: hello-review
+description: Review the Hello World example and its README.
+disable-model-invocation: true
+---
+Read hello.py and README.md.
+Report expected output and any documentation mismatch.
+Do not edit files.</pre>
+<p>이 설정으로 사용자 직접 호출을 실습한다. 본문의 “편집하지 말라”는 지침은 모델이 따라야 할 요청이다. 실행 권한 제한이 필요한 환경에서는 별도의 권한 규칙도 적용한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>96</span></footer>
+</section>
+<section class="page">
+<div class="running">2.4.5 커스텀 슬래시 명령어 만들기</div>
+<h2>사용자 호출과 인수 전달을 확인한다</h2>
+<p>세션에서 /hello-review를 입력한다. 표시되지 않으면 파일 위치, 파일명, 앞부분 구분선을 확인하고 새 세션으로 다시 시도한다. 사용자 입력을 전달하는 Skill이라면 공식 문서에 설명된 $ARGUMENTS를 사용하고, 비어 있을 때의 동작을 본문에 명시할 수 있다.</p>
+<pre>/hello-review</pre>
+<p>명령이 보고서를 반환하면 대상 파일과 판단 근거를 실제 내용과 대조한다. 두 파일을 열었더라도 줄바꿈이나 추가 안내 문구가 틀릴 수 있다. 보고서에는 파일 이름과 기대값이 있어야 사용자가 빠르게 검토할 수 있다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>97</span></footer>
+</section>
+<section class="page">
+<div class="running">2.4.6 실전 명령어 조합 예시</div>
+<h3 class="subheading">2.4.6 실전 명령어 조합 예시</h3>
+<h3 class="kind">조사에서 계획을 거쳐 검증한다</h3>
+<p>첫 단계에서는 현재 README에서 실행 방법을 확인한다. 계획 모드를 열어 작은 변경의 목표와 범위를 적고, Claude Code가 제시한 계획을 검토한다. 이후 실행 단계에서는 허용된 범위 안에서 변경을 수행한다.</p>
+<pre>/status
+/plan
+/hello-review</pre>
+<p>세 명령은 각각 상태, 계획, 결과 점검이라는 다른 역할을 맡는다. /hello-review는 편집을 맡기지 않고 결과를 비교하기 위해 쓰는 예제다. 구현이 끝나면 git status와 실제 실행을 통해 보고서에서 빠진 영향을 확인한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>98</span></footer>
+</section>
+<section class="page">
+<div class="running">2.4.6 실전 명령어 조합 예시</div>
+<h2>오래된 대화를 정리하고 이어간다</h2>
+<p>프로젝트 변경이 길어지면 /context를 보고 중요한 제약과 실패 테스트를 먼저 기록한다. 필요할 때만 /compact로 대화를 정리하고, 다음 요청의 첫 문장에서 남은 목표를 다시 전달한다. 이전 세션을 이어갈 때는 경로와 변경 상태를 확인한다.</p>
+<pre>/context
+/compact
+claude -c</pre>
+<p>앞의 두 줄은 세션에, 마지막 줄은 셸에 입력한다. 셋을 항상 함께 실행할 필요는 없다. 아직 대화를 계속하는 동안에는 압축과 확인을 하고, 나중에 같은 폴더에서 다시 열 때는 CLI 재개 옵션을 사용한다. 재개 뒤 첫 명령으로 변경 범위를 확인한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>99</span></footer>
+</section>
+<section class="page">
+<div class="running">2.4.6 실전 명령어 조합 예시</div>
+<h2>실습 · 대화로 탐색한 뒤 단일 요청으로 점검한다</h2>
+<p>README의 실행 안내를 추가하고 싶다면, 대화 모드에서 기존 파일과 실행 조건을 조사한다. 편집 후에 단일 명령 모드로 README와 hello.py의 일치 여부를 확인한다. 출력이 명확하면 자동화로 확장할 근거가 생긴다.</p>
+<pre>git status --short
+claude -p &quot;README와 hello.py를 읽고 실행 안내가 실제 동작과 맞는지 확인해 줘&quot;
+python3 hello.py</pre>
+<p>마지막 줄은 macOS나 WSL 기준이며 Windows에서는 py -3 hello.py를 사용할 수 있다. 모델 판단과 실제 프로그램 출력이 다르면 실행 결과와 소스부터 확인한다. 같은 명령어를 조합해도 완료는 독립적인 관찰로 판단한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>100</span></footer>
+</section>
+<section class="page">
+<div class="running">2.5.1 CLAUDE.md 파일의 역할</div>
+<h2>2.5 CLAUDE.md로 프로젝트 설정하기</h2>
+<h3 class="subheading">2.5.1 CLAUDE.md 파일의 역할</h3>
+<h3 class="kind">같은 프로젝트의 반복 지시를 문서로 둔다</h3>
+<p>CLAUDE.md는 Claude Code가 프로젝트에 관해 반복해서 알아야 하는 지침을 전달한다. 실행 방법, 검증 명령, 변경할 때 지켜야 할 계약처럼 여러 작업에서 필요한 내용을 둔다. 지금 만드는 기능의 상세 요구는 해당 작업이나 명세에 남긴다.</p>
+<p>예를 들어 학습 폴더에서 hello.py의 출력과 README가 일치해야 한다는 규칙은 반복 적용된다. 반면 오늘만 필요한 표시 문구의 변경 후보는 작업 요청에 적합하다. 모든 설명을 지침에 넣으면 세션마다 불필요한 양이 읽혀 정작 중요한 조건이 찾기 어려워진다.</p>
+<div class="note"><p>연습 · 앞으로 세 번의 작업에서 모두 적용될 규칙을 두 개 고르고, 오늘만 유효한 지시 한 개를 제외한다.</p></div>
+<p><a href="https://code.claude.com/docs/en/memory">지침과 메모리의 작동 방식</a></p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>101</span></footer>
+</section>
+<section class="page">
+<div class="running">2.5.1 CLAUDE.md 파일의 역할</div>
+<h2>개인·프로젝트·로컬 지침의 적용 범위</h2>
+<p>사용자 수준 지침은 여러 프로젝트에서 공통으로 쓰는 선호를 담을 수 있고, 저장소의 CLAUDE.md는 팀이 함께 사용할 규칙을 담을 수 있다. 개인 환경에만 적용할 프로젝트 메모는 지원되는 로컬 지침 위치를 공식 문서에서 확인한다. 조직에서 제공하는 지침과 관리 설정이 있다면 현재 세션에서 보이는 정보를 함께 살핀다.</p>
+<pre>~/.claude/CLAUDE.md
+./CLAUDE.md
+./CLAUDE.local.md</pre>
+<p>위 경로는 명령으로 실행하는 줄이 아니라 위치 예시다. 사용자·프로젝트·로컬 범위를 구분하고, 버전 관리에 들어갈 파일과 환경에만 남길 파일을 결정한다. 개인 경로나 계정 정보가 팀 지침 파일에 들어가지 않게 검토한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>102</span></footer>
+</section>
+<section class="page">
+<div class="running">2.5.1 CLAUDE.md 파일의 역할</div>
+<h2>지침과 권한 규칙은 역할이 다르다</h2>
+<p>“hello.py 외에는 수정하지 않는다”는 문장은 모델에게 기대 행동을 알려 준다. 그 문장만으로 파일 시스템 접근이 차단되는 것은 아니다. 변경을 반드시 제한해야 할 때는 적용 가능한 권한 규칙이나 실행 환경을 사용하고, 더 단순한 변경 규칙은 지침으로 전달한다.</p>
+<pre>/memory</pre>
+<p>현재 세션에서 어떤 지침이 보이는지 확인한다. 파일에 적은 내용이 출력이나 변경에 반영됐는지 실제 작업으로 시험한다. 도구에게 모든 지침을 읽었다고 말하게 하는 것보다, 정해 둔 테스트 명령을 올바르게 찾는지 확인하는 방식이 더 구체적이다.</p>
+<p><a href="https://code.claude.com/docs/en/permissions">권한 규칙</a></p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>103</span></footer>
+</section>
+<section class="page">
+<div class="running">2.5.2 효과적인 CLAUDE.md 작성법</div>
+<h3 class="subheading">2.5.2 효과적인 CLAUDE.md 작성법</h3>
+<h3 class="kind">작업자가 바로 쓸 수 있는 문장으로 쓴다</h3>
+<p>좋은 규칙은 어떤 상황에서 무엇을 하고 결과를 어떻게 확인하는지 담는다. “테스트를 잘 활용해”보다 “hello.py 출력 변경 후 문서 안내를 비교하고 Python 3로 실행한다”가 실행 가능하다. 관련 명령이 프로젝트 설정과 맞아야 한다.</p>
+<pre># Project instructions
+- Keep README.md and hello.py behavior consistent.
+- Run hello.py with Python 3 after changing its output.
+- Report the exact command and observed output.</pre>
+<p>Markdown 문법을 화려하게 할 필요는 없다. 제목과 목록만으로 관리해도 충분하다. 실행 조건, 수정 범위, 검증 결과가 바뀌면 관련 문장을 갱신한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>104</span></footer>
+</section>
+<section class="page">
+<div class="running">2.5.2 효과적인 CLAUDE.md 작성법</div>
+<h2>주요 경로와 책임을 표시한다</h2>
+<p>프로젝트 구조를 설명할 때는 모든 파일을 나열하기보다 위치를 빠르게 찾을 수 있는 중심 경로를 적는다. TODO 앱이라면 서버 라우트, 조회 구현, API 계약 테스트가 어디에 있는지 표시한다. 파일이 아직 없다면 만들어진 것처럼 문서화하지 않는다.</p>
+<pre>## Project map
+- hello.py: executable learning example.
+- README.md: setup and expected output.
+- .claude/skills/: project workflows.</pre>
+<p>각 경로에 무엇이 들어가는지 한 줄로 쓴다. 모노레포의 하위 앱 규칙은 관련 디렉터리의 지침에 두는 편이 읽기 쉽다. 탐색 결과가 예상과 다르면 적용 경로와 파일 위치를 확인하고, 본문에는 테스트 명령을 한 가지 이상 구체적으로 남긴다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>105</span></footer>
+</section>
+<section class="page">
+<div class="running">2.5.2 효과적인 CLAUDE.md 작성법</div>
+<h2>변경 요청과 문서의 충돌을 설명하도록 한다</h2>
+<p>요청과 CLAUDE.md가 충돌해 보이면 어떤 파일의 어느 규칙과 맞지 않는지 보고하도록 작성한다. 예를 들어 이 프로젝트가 외부 패키지 없는 실습으로 유지되는데 새 의존성을 요구한다면, 필요한 이유와 다른 방법을 비교할 수 있다.</p>
+<pre>## Working agreement
+- Use the standard library for this learning lab.
+- Flag an instruction conflict before expanding the change.</pre>
+<p>이 문장은 정보를 판별하는 기준을 제공한다. 변경 요청이 실제로 규칙을 개정해야 하는 경우에는 지침을 만든 사람과 적용 범위를 논의한다. 도구에 오래된 규칙을 묵인하라고 하는 것보다 명시적으로 고치는 편이 이후 작업의 일관성을 유지한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>106</span></footer>
+</section>
+<section class="page">
+<div class="running">2.5.2 효과적인 CLAUDE.md 작성법</div>
+<h2>지침의 효과를 작은 작업으로 측정한다</h2>
+<p>작성 직후 새 세션에서 “hello.py를 바꾸면 무엇을 실행해야 하나요?”라고 물어본다. 지침에 있는 명령뿐 아니라 실제 파일과 에디터 작업공간이 일치하는지 확인한다. 이때 프롬프트에 지침 문장을 다시 포함하면 파일이 로드되었는지 평가하기 어렵다.</p>
+<p>/memory에서 활성 지침을 확인하고, 없으면 작업 디렉터리와 파일 이름을 검사한다. 파일에서 삭제한 규칙이 이전 대화 문맥에 남을 수 있는 경우에는 대화를 새로 시작한다. 이후 작은 편집을 요청해 보고서에 실제 실행 결과가 들어갔는지 확인한다.</p>
+<div class="note"><p>점검 · 파일 위치, 로드 여부, 기대한 행동, 확인한 결과를 각각 적는다.</p></div>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>107</span></footer>
+</section>
+<section class="page">
+<div class="running">2.5.3 코딩 컨벤션과 프로젝트 규칙 전달하기</div>
+<h3 class="subheading">2.5.3 코딩 컨벤션과 프로젝트 규칙 전달하기</h3>
+<h3 class="kind">도구가 검증할 수 있는 규칙을 우선한다</h3>
+<p>형식은 Formatter와 Linter가 일관되게 처리할 수 있다. 팀 지침에는 그 명령과 예외를 적고, 세세한 스타일 지시는 반복하지 않는다. 예를 들어 실습이 순수 Python이라면 별도 스타일 패키지를 무조건 설치하기보다 소스와 테스트를 읽게 한다.</p>
+<p>팀 프로젝트에서 포맷 도구를 사용한다면 적용 명령의 범위도 정한다. 파일 한 개를 고치는 요청에서 저장소 전체를 자동 포맷하면 리뷰 규모가 커진다. 팀에 허용된 명령이 파일 경로를 받는지 확인하고 대상 파일만 적용한다.</p>
+<div class="note"><p>예시 규칙 · 기존 포맷 설정을 사용한다. 형식 변경은 수정한 파일에 한정하고, 관련 없는 변경이 생기면 원인을 보고한다.</p></div>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>108</span></footer>
+</section>
+<section class="page">
+<div class="running">2.5.3 코딩 컨벤션과 프로젝트 규칙 전달하기</div>
+<h2>API 계약과 데이터 규칙을 적는다</h2>
+<p>일반적인 코딩 스타일보다 서비스 계약을 정확히 쓰는 것이 중요할 때가 있다. 목록 필터 작업에서 기본 조회의 응답, 정렬, 페이지 처리 순서는 기존 호출자가 의존하는 행동이다. 이런 결정은 지침에서 관련 명세와 테스트를 가리키도록 하면 바뀐 계약을 한 곳에서 확인할 수 있다.</p>
+<p>• 계약의 출처와 예외를 구체적으로 적는다.</p>
+<p>• 활성 옵션과 기본 동작을 별도 테스트로 확인한다.</p>
+<p>• 데이터 필드와 스키마 변경의 범위를 요청에서 명시한다.</p>
+<p>“기존 동작 보존”만 적으면 어느 조건을 보존해야 하는지 알기 어렵다. 최소한 기존 호출의 입력과 기대 응답을 남기면 구현 결과를 분명히 비교할 수 있다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>109</span></footer>
+</section>
+<section class="page">
+<div class="running">2.5.3 코딩 컨벤션과 프로젝트 규칙 전달하기</div>
+<h2>코드와 지침이 다르면 근거를 찾는다</h2>
+<p>지침에는 Node 기반 테스트를 쓰라고 되어 있는데, 실제 프로젝트는 Python 학습 폴더일 수 있다. 이럴 때 대상 저장소의 실행 설정부터 본다. 여러 모듈을 가진 프로젝트라면 어떤 수준의 지침이 어느 앱을 대상으로 하는지 살핀다.</p>
+<p>확인한 관찰 사실과 제안하는 수정은 나눠 적는다. “README 첫 단락과 실제 스크립트 이름이 다르다”는 관찰이고, “지침을 최신 이름으로 고친다”는 제안이다. 목적 없이 무조건 최신 경로로 덮어쓰면 지원해야 하는 기존 환경을 놓칠 수 있다. 정책이 정해지면 문서와 검증 명령을 같은 변경에서 맞춘다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>110</span></footer>
+</section>
+<section class="page">
+<div class="running">2.5.3 코딩 컨벤션과 프로젝트 규칙 전달하기</div>
+<h2>팀 규칙을 바꿀 때 재현 경로를 남긴다</h2>
+<p>기존 CLAUDE.md의 검증 명령을 바꾼다면, 왜 바뀌었고 어떤 프로젝트에서 확인했는지 기록한다. 바뀐 명령을 CI와 에디터에서 각각 어떻게 확인하는지도 검토한다. 실습에서는 hello.py를 그대로 유지하면서 README의 실행 안내와 지침 문서를 함께 비교한다.</p>
+<div class="note"><p>연습 · 오래된 명령의 위치를 찾고 실제로 실행할 명령 하나를 기록한다. 문서 변경 후 새 세션에서 올바르게 안내되는지 확인한다.</p></div>
+<p>이렇게 확인한 내용은 여러 세션에서 재사용할 수 있다. 지침 문서가 추가되었다는 사실보다, 사용자가 동작을 비교해 같은 결론을 얻을 수 있는지가 완료 조건이다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>111</span></footer>
+</section>
+<section class="page">
+<div class="running">2.5.4 AGENTS.md: 모든 에이전트를 위한 표준 문서</div>
+<h3 class="subheading">2.5.4 AGENTS.md: 모든 에이전트를 위한 표준 문서</h3>
+<h3 class="kind">도구 간 공통 지침의 위치를 정한다</h3>
+<p>AGENTS.md는 여러 코딩 에이전트에서 공유하기 위한 프로젝트 지침 문서 관례다. 지원 여부, 로드 방식, 하위 디렉터리에 적용되는 범위는 사용 제품마다 다르다. 저장소에 AGENTS.md가 있다고 해서 모든 도구가 같은 방식으로 자동 적용한다고 가정하지 않는다.</p>
+<p>공통 문서에는 프로젝트 실행, 검증, 변경 범위와 같은 도구 독립 규칙을 둔다. 특정 제품에서만 쓰는 설정 경로와 워크플로는 그 제품의 문서나 설정으로 분리한다. 공통 규칙의 원본이 하나이면 테스트 명령을 변경할 때 같은 설명을 두 곳에서 고칠 필요가 줄어든다.</p>
+<p><a href="https://agents.md/">AGENTS.md 형식 안내</a></p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>112</span></footer>
+</section>
+<section class="page">
+<div class="running">2.5.4 AGENTS.md: 모든 에이전트를 위한 표준 문서</div>
+<h2>Claude Code의 지침에서 공통 문서를 연결한다</h2>
+<p>Claude Code의 메모리 문서에 나오는 파일 가져오기 기능을 사용할 수 있다. 공통 지침이 저장소 루트의 AGENTS.md에 있다면, 같은 위치의 CLAUDE.md에서 상대 경로를 명시하는 작은 구성을 시험한다.</p>
+<pre># Project instructions
+@AGENTS.md
+## Claude Code workflow
+Use /hello-review to check the learning example.</pre>
+<p>가져오기 위치와 대상 파일을 확인한 뒤 새 세션에서 올바른 프로젝트 규칙이 적용되는지 본다. 이미 같은 내용을 여러 파일에 복제했다면 기존 사용자와 저장소의 지침 관례를 파악해 공통 규칙의 기준점을 정한다.</p>
+<p><a href="https://code.claude.com/docs/en/memory">Claude Code 지침과 가져오기 문법</a></p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>113</span></footer>
+</section>
+<section class="page">
+<div class="running">2.5.4 AGENTS.md: 모든 에이전트를 위한 표준 문서</div>
+<h2>같은 규칙을 서로 다른 도구에서 확인한다</h2>
+<p>AGENTS.md에 “README와 hello.py의 출력 설명을 동일하게 유지한다”는 한 문장을 적는다. Claude Code에는 가져오기 경로를 연결하고, 다른 도구를 사용한다면 해당 제품의 로드 기준을 확인한다. 각 도구에 같은 파일 수정 요청을 했을 때 응답과 실제 디프가 규칙을 지키는지 본다.</p>
+<p>한 제품에서 지침이 인식되지 않으면 먼저 파일이 열려 있는 프로젝트와 경로를 확인한다. 적용 방식이 다르면 제품 문서에 근거해 연결하되, 공통 검증 문장을 제품별 사본으로 무한히 늘리지 않는다. 결국 팀은 같은 실행 명령과 같은 결과를 독립적으로 확인할 수 있어야 한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>114</span></footer>
+</section>
+<section class="page">
+<div class="running">2.6.1 Agent Skill이란 무엇인가</div>
+<h2>2.6 Agent Skill 이해하기</h2>
+<h3 class="subheading">2.6.1 Agent Skill이란 무엇인가</h3>
+<h3 class="kind">반복 업무에 이름과 절차를 부여한다</h3>
+<p>Skill은 특정 업무에 필요한 절차와 참고 자료를 한 단위로 제공한다. 프로젝트 안의 .claude/skills/hello-review/SKILL.md를 이용하면 “README와 실행 출력 비교”를 같은 방식으로 수행하도록 요청할 수 있다. 이전 절의 /hello-review는 사용자 직접 호출을 중심으로 만든 Skill이다.</p>
+<p>프로젝트의 모든 작업에 필요한 기본 정책은 CLAUDE.md에 둔다. 매번 불러올 필요가 없는 기능별 체크리스트는 Skill에서 다루면 역할이 명확하다. 복잡한 경우에는 관련 자료 파일을 함께 두고 특정 단계에서 읽도록 지정할 수 있다.</p>
+<p><a href="https://code.claude.com/docs/en/skills">Claude Code Skill 가이드</a></p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>115</span></footer>
+</section>
+<section class="page">
+<div class="running">2.6.1 Agent Skill이란 무엇인가</div>
+<h2>YAML 메타데이터와 본문의 역할</h2>
+<p>Skill 파일의 처음에는 ---로 구분하는 YAML 메타데이터를 둔다. 이름과 설명은 Skill의 용도를 식별하는 데 쓰고, 본문은 실제 작업에서 수행할 순서를 설명한다. 설명이 “도와주기”처럼 넓으면 어느 작업에 불러야 하는지 판단하기 어렵다.</p>
+<pre>---
+name: output-check
+description: Compare the learning example with its README.
+---
+Read README.md and hello.py.
+Report the expected output and any mismatch.</pre>
+<p>본문은 먼저 읽을 자료와 완료 형태를 적는다. 위 예시에서 출력의 결과는 파일 경로와 차이 여부다. 파일을 변경하지 않는 검사라면 본문에서 분석과 편집 범위를 명시한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>116</span></footer>
+</section>
+<section class="page">
+<div class="running">2.6.1 Agent Skill이란 무엇인가</div>
+<h2>처음에는 한 파일로 구성한다</h2>
+<p>단계가 짧을 때는 SKILL.md 하나로 시작한다. 출력 예시나 긴 검토 기준이 생기면 별도 Markdown 파일에 두고 어떤 단계에서 읽을지 본문에서 설명한다. 사용자가 동일한 입력으로 두 번 호출했을 때 어떤 항목이 나온다면 성공인지 점검한다.</p>
+<pre>.claude/skills/output-check/SKILL.md
+.claude/skills/output-check/checklist.md</pre>
+<p>둘째 파일은 선택 사항이다. 연결하지 않은 자료가 자동으로 필요한 순간에 읽힌다고 가정하지 않는다. 실제 세션에서 근거 파일을 요구하고, 이 Skill을 읽었을 때와 일반 요청만 했을 때 산출물의 차이를 비교한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>117</span></footer>
+</section>
+<section class="page">
+<div class="running">2.6.2 Skill이 수행할 수 있는 작업 유형</div>
+<h3 class="subheading">2.6.2 Skill이 수행할 수 있는 작업 유형</h3>
+<h3 class="kind">검색과 설명을 한 형식으로 만들기</h3>
+<p>파일에 저장된 절차로 프로젝트 설명을 일관되게 작성할 수 있다. 예를 들어 프로젝트 검토 Skill은 진입점, 확인한 테스트 명령, 부족한 문서를 같은 순서로 보고하도록 지시한다. 익숙하지 않은 저장소의 첫 검토에서 누락 항목을 줄일 수 있다.</p>
+<div class="note"><p>조사 Skill의 출력 예 · 진입점과 근거 경로 / 실행 가능한 검증 명령 / 아직 확인하지 못한 항목</p></div>
+<p>모델이 모든 프로젝트에서 같은 깊이로 조사하는 것은 아니다. 검색 결과가 없으면 “없다”고 단정하는 대신 어디까지 읽었는지를 보고하게 한다. 누락 가능성이 높은 경우 사람이 요청 범위를 좁혀 다시 확인한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>118</span></footer>
+</section>
+<section class="page">
+<div class="running">2.6.2 Skill이 수행할 수 있는 작업 유형</div>
+<h2>팀 검토와 코드 생성의 흐름 정의하기</h2>
+<p>회귀 테스트 초안을 만드는 Skill은 기존 테스트 스타일을 먼저 읽고, 입력과 기대 결과를 정의하고, 변경 전 실패 케이스를 확인하게 할 수 있다. 동작을 만드는 작업에는 테스트를 어디서 실행할지 지시하고, 결과를 직접 확인해야 한다.</p>
+<p>팀의 PR 리뷰 Skill은 디프, 영향받는 호출자, 테스트 결과를 순서대로 검사할 수 있다. 리뷰 결과의 형식을 고정해도 최종 판단과 병합 권한은 따로 다뤄야 한다. Skill 안의 요청과 실제 도구 권한이 어떻게 결합되는지 확인한 후, 프로젝트의 편집 정책과 맞춘다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>119</span></footer>
+</section>
+<section class="page">
+<div class="running">2.6.2 Skill이 수행할 수 있는 작업 유형</div>
+<h2>실행 부작용을 기준으로 호출 형태를 고른다</h2>
+<p>문서를 정리하거나 읽기 검토를 하는 Skill과, 파일을 편집하거나 외부 시스템에 요청하는 Skill은 영향이 다르다. 사용자가 호출할 시점을 정해야 하는 워크플로에는 수동 호출 옵션을 검토한다. 실행될 수 있는 명령을 README나 Skill 본문에서 목록으로 드러낸다.</p>
+<p>한 Skill이 일관된 결과를 제공하는지 판단하려면 대상, 기준, 결과를 확인한다. 대상은 읽거나 수정할 파일이고, 기준은 성공을 판단할 규칙이며, 결과는 보고서나 실제 변경이다. 기준이 불분명하면 다양한 작업을 한 Skill에 넣기보다 목적이 작은 단위로 나눈다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>120</span></footer>
+</section>
+<section class="page">
+<div class="running">2.6.3 사용 가능한 Skill 확인하기</div>
+<h3 class="subheading">2.6.3 사용 가능한 Skill 확인하기</h3>
+<h3 class="kind">명령 메뉴와 설치 경로를 함께 본다</h3>
+<p>입력창에서 /를 입력하고 Skill 이름을 찾아 본다. 개인과 프로젝트, 플러그인에 각각 제공될 수 있으므로 동일한 호출 이름이 여러 위치에 있는지 살핀다. 메뉴에 표시된 설명을 읽어 어떤 작업을 수행하는지 확인한다.</p>
+<pre>/hello-review
+/output-check</pre>
+<p>위 이름은 해당 Skill 파일을 만든 뒤에 사용할 수 있다. Skill이 나타나지 않으면 프로젝트 루트, 폴더 이름과 SKILL.md의 철자, 메타데이터 구분선을 확인한다. 편집한 파일이 다른 프로젝트에 있는 경우도 있으므로 에디터와 CLI의 폴더가 같은지 확인한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>121</span></footer>
+</section>
+<section class="page">
+<div class="running">2.6.3 사용 가능한 Skill 확인하기</div>
+<h2>직접 호출로 로드 결과를 검증한다</h2>
+<p>/hello-review 호출 결과에서 README와 hello.py가 검토 대상에 포함되는지 확인한다. 다른 Skill이 같은 이름을 쓰거나, 설명만 유사한 다른 명령을 호출했을 수 있다. 소유한 테스트 프로젝트에서 임시로 식별 가능한 보고 형식을 지정해 결과를 비교한다.</p>
+<p>만들어 둔 Skill이 사용되지 않았다면 처음에는 지원되는 이름을 명시적으로 호출한다. 새 세션에서도 같은 결과를 얻는지 살핀다. 모델이 자동으로 고르게 하려는 경우에는 설명과 실제 요청의 관련성을 검토하고, 자동 호출을 막은 설정이 적용돼 있지 않은지 본다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>122</span></footer>
+</section>
+<section class="page">
+<div class="running">2.6.4 클로드 코드 Skill 저장소 소개</div>
+<h3 class="subheading">2.6.4 클로드 코드 Skill 저장소 소개</h3>
+<h3 class="kind">공개 예시는 파일 구조를 읽는 데 사용한다</h3>
+<p>Anthropic의 공개 Skill 저장소에는 예제와 구성 형태가 들어 있다. 저장소에서 SKILL.md를 먼저 열어 메타데이터와 업무 흐름을 확인하고, 본문이 참조하는 스크립트와 파일을 따라 읽는다. 모든 예제는 같은 환경이나 도구를 전제로 하지 않는다.</p>
+<p>공개 자료를 가져올 때는 필요한 Skill만 선택한다. 소스 위치, 가져온 버전, 중요한 의존성, 라이선스를 확인한다. 실행이 들어 있는 Skill이라면 경로와 네트워크 사용 여부를 확인한다. 먼저 학습 저장소에서 읽기 중심의 동작으로 시험한 뒤 팀 프로젝트에 적용한다.</p>
+<p><a href="https://github.com/anthropics/skills">Anthropic 공개 Skill 저장소</a></p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>123</span></footer>
+</section>
+<section class="page">
+<div class="running">2.6.4 클로드 코드 Skill 저장소 소개</div>
+<h2>가져온 절차를 프로젝트 기준으로 바꾼다</h2>
+<p>예제에서 리뷰 체크리스트를 골랐다면 실행해야 할 테스트 명령을 현재 저장소의 것으로 바꾼다. 파일 경로, 대상 언어, 외부 프로그램은 프로젝트에 있을 때만 넣는다. 필요하지 않은 자료를 그대로 넣으면 어떤 파일이 실제 입력이었는지 파악하기 어렵다.</p>
+<p>처음 등록한 뒤 /로 검색하고, 정해 둔 학습 사례를 넣어 기대한 형식이 나오는지 확인한다. 유지할 Skill이라면 공용 프로젝트 지침에 호출 예 한 줄을 남긴다. 원본을 다시 가져오거나 갱신할 때는 팀에서 조정한 부분과 새 원본의 차이를 검토한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>124</span></footer>
+</section>
+<section class="page">
+<div class="running">2.6.5 Skill의 활성화와 비활성화</div>
+<h3 class="subheading">2.6.5 Skill의 활성화와 비활성화</h3>
+<h3 class="kind">자동 호출과 사용자 호출을 설정한다</h3>
+<p>Skill은 사용자가 슬래시 명령으로 부르거나, 조건에 맞을 때 모델이 사용할 수 있다. 자동 호출을 피해야 하는 작업에는 메타데이터에 disable-model-invocation: true를 둘 수 있다. 이 설정은 사용자 직접 호출을 남겨둔다. user-invocable: false는 사용자가 선택하는 메뉴에서 숨기고 모델 쪽 이용을 허용하는 용도의 필드다.</p>
+<pre>disable-model-invocation: true</pre>
+<p>두 필드를 같은 의미로 쓰지 않는다. 직접 호출을 원한다면 자동 호출 제한을 적용하고, 백그라운드 지식처럼 사용자가 선택할 필요가 없는 경우에는 사용자 호출 설정을 검토한다. 각 필드가 해당 버전에서 어떻게 적용되는지 공식 문서를 확인한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>125</span></footer>
+</section>
+<section class="page">
+<div class="running">2.6.5 Skill의 활성화와 비활성화</div>
+<h2>설치된 Skill 자체를 제외하는 방법을 확인한다</h2>
+<p>학습용 프로젝트 Skill을 빼려면 프로젝트의 Skill 위치에서 제외하고 새 세션에서 메뉴를 확인한다. 커밋된 팀 Skill을 제거할 때는 다른 팀원이 의존하고 있는지 먼저 파악한다. 플러그인에서 제공된 Skill은 플러그인의 관리 절차에서 비활성화나 제거 방법을 확인한다.</p>
+<p>실습에서는 /output-check가 있는 상태에서 실행한 결과를 기록한 뒤, 프로젝트의 인식 경로 밖으로 파일을 이동해 새 세션에서 메뉴를 확인한다. 사용자 직접 호출 제한을 바꾼 경우와 파일 자체를 제외한 경우를 비교한다. 같은 이름의 개인 또는 다른 플러그인 Skill이 남아 있는지도 확인한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>126</span></footer>
+</section>
+<section class="page">
+<div class="running">2.7.1 Hook이란 무엇인가</div>
+<h2>2.7 Hook으로 워크플로 자동화하기</h2>
+<h3 class="subheading">2.7.1 Hook이란 무엇인가</h3>
+<h3 class="kind">모델이 아니라 이벤트가 호출한다</h3>
+<p>Hook은 Claude Code가 정해진 이벤트를 만났을 때 등록된 동작을 호출하도록 구성하는 기능이다. 예를 들어 응답이 끝나면 알림을 내거나, 도구 호출이 끝났을 때 수정 결과를 검사할 수 있다. Skill은 작업 절차를 제공하고, Hook은 일어난 이벤트에 반응한다.</p>
+<p>작업 완료라는 표현을 분해하면 Hook의 선택이 쉬워진다. 응답이 끝났을 때 알림이 필요한지, 파일 편집 직후 포맷을 확인해야 하는지, 실제 테스트에 통과해야 병합할 수 있는지에 따라 다른 이벤트와 도구를 사용한다.</p>
+<div class="note"><p>설계 질문 · 어떤 일이 시작점인가? 어떤 입력을 받는가? 실패하더라도 보존해야 할 상태가 있는가?</p></div>
+<p><a href="https://code.claude.com/docs/en/hooks-guide">Hook 안내</a></p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>127</span></footer>
+</section>
+<section class="page">
+<div class="running">2.7.1 Hook이란 무엇인가</div>
+<h2>이벤트와 실행 동작을 따로 선택한다</h2>
+<p>Stop은 모델의 응답 종료에 관련된 이벤트다. Notification은 사용자 주의가 필요한 종류의 알림을 다룰 수 있다. PreToolUse와 PostToolUse는 도구 호출의 앞뒤에 배치된다. PreCompact는 문맥을 압축하기 전에 실행할 일을 정의한다.</p>
+<p>• 알림: 응답 종료를 알고 싶다면 Stop을 검토한다.</p>
+<p>• 입력 대기: 승인 요청 등에는 Notification의 해당 유형을 확인한다.</p>
+<p>• 변경 관찰: 도구 이름을 기준으로 PostToolUse를 좁혀 적용한다.</p>
+<p>• 세션 이어가기: 압축 전의 기록과 압축 후의 지침 제공을 구분한다.</p>
+<p>이벤트마다 지원하는 입력과 결과의 의미가 다르다. 예제 설정을 옮길 때는 이벤트 이름뿐 아니라 matcher와 스크립트의 반환 방식도 대조한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>128</span></footer>
+</section>
+<section class="page">
+<div class="running">2.7.1 Hook이란 무엇인가</div>
+<h2>설정의 적용 범위를 확인한다</h2>
+<p>프로젝트에서 공유할 Hook과 개인에게만 필요한 Hook을 구분한다. 개인 작업용 알림은 팀 전체의 동작이 될 필요가 없다. 실습은 프로젝트의 .claude/settings.local.json에 자신의 알림을 두고, 공유할 설정과 구분하는 흐름을 사용한다. 해당 파일이 버전 관리에 포함됐는지는 git status로 확인한다.</p>
+<pre>/hooks</pre>
+<p>설정 파일을 텍스트로 고쳤다면 지원되는 편집·로드 방식에 따라 세션을 새로 열어 반영 여부를 확인한다. /hooks에서 해당 이벤트와 항목이 나타나는지 먼저 보고, 실제 이벤트를 일으켜 실행 결과를 확인한다. 프로젝트에 기존 구성이 있다면 새 JSON 블록을 그 설정과 병합한다.</p>
+<p><a href="https://code.claude.com/docs/en/hooks">설정 범위와 Hook 참조</a></p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>129</span></footer>
+</section>
+<section class="page">
+<div class="running">2.7.2 작업 완료 시 소리 알림 설정하기</div>
+<h3 class="subheading">2.7.2 작업 완료 시 소리 알림 설정하기</h3>
+<h3 class="kind">macOS에서 오디오 명령을 먼저 확인한다</h3>
+<p>macOS에서 시스템 소리를 재생하는 예다. Hook 설정 전에 터미널에서 경로와 소리가 정상인지 확인한다. 터미널 또는 원격 환경에 소리가 연결되지 않은 경우에는 시각적 알림이나 다른 로컬 동작이 더 적절할 수 있다.</p>
+<pre>test -r /System/Library/Sounds/Glass.aiff
+/usr/bin/afplay /System/Library/Sounds/Glass.aiff</pre>
+<p>파일이 없으면 해당 Mac에서 재생할 수 있는 실제 경로를 고른다. 오디오를 재생하는 호스트가 원격이면 소리를 듣는 장치와 다를 수 있다. 볼륨과 오디오 출력을 확인하고, 이 단계가 성공한 뒤에만 Hook 호출을 조사한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>130</span></footer>
+</section>
+<section class="page">
+<div class="running">2.7.2 작업 완료 시 소리 알림 설정하기</div>
+<h2>Stop 이벤트에 소리를 연결한다</h2>
+<p>아래는 macOS의 로컬 학습 프로젝트 설정 예다. 이미 .claude/settings.local.json이 있다면 최상위 hooks 안에서 Stop 배열을 병합한다. 다른 설정을 지우지 않도록 편집 후 내용을 확인한다.</p>
+<pre>{
+  &quot;hooks&quot;: {
+    &quot;Stop&quot;: [{
+      &quot;hooks&quot;: [{
+        &quot;type&quot;: &quot;command&quot;,
+        &quot;command&quot;: &quot;/usr/bin/afplay /System/Library/Sounds/Glass.aiff&quot;,
+        &quot;timeout&quot;: 5
+      }]
+    }]
+  }
+}</pre>
+<p>새 세션에서 “소리 테스트라고 한 줄로 답해 줘”라고 요청한다. 응답 종료 때 한 번 울리는지 확인한다. 이 예제에서 알림은 응답 종료를 뜻한다. 테스트 통과 여부는 실제 테스트 결과에서 별도로 판단한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>131</span></footer>
+</section>
+<section class="page">
+<div class="running">2.7.2 작업 완료 시 소리 알림 설정하기</div>
+<h2>Windows와 WSL에서는 동작을 별도로 검증한다</h2>
+<p>macOS의 afplay를 Windows와 WSL에서 쓸 수는 없다. 먼저 자신이 사용하는 환경에서 소리를 내는 명령이 직접 동작하는지 확인한다. Windows PowerShell에서는 가능한 호스트에서 Console Beep를 시험할 수 있다.</p>
+<pre>[Console]::Beep(800, 180)</pre>
+<p>위 명령은 PowerShell 콘솔에서 확인하는 예다. 모든 호스트나 장치에서 소리를 지원하지 않을 수 있다. Hook에 연결할 때는 현재 버전에서 명령을 실행할 셸과, 그 셸에서 필요한 인용 방식을 Hooks 문서로 확인한다. WSL이나 원격 터미널의 경우 로컬 사용자에게 전달되는 알림의 경로가 달라질 수 있다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>132</span></footer>
+</section>
+<section class="page">
+<div class="running">2.7.3 Hook 활용 아이디어</div>
+<h3 class="subheading">2.7.3 Hook 활용 아이디어</h3>
+<h3 class="kind">포맷을 검사할 때 이벤트를 좁힌다</h3>
+<p>편집 도구를 사용한 다음 포맷을 점검하는 Hook은 관련 이벤트와 도구에서만 동작하게 구성한다. 파일을 읽는 모든 동작에서 포맷 검사를 실행하면 세션이 느려지고, 변경과 무관한 오류가 반복될 수 있다. 우선 PostToolUse와 해당 도구 matcher를 확인한다.</p>
+<p>변경 파일이 어떤 언어인지 판단하고, 실제 폴더에 있는 포맷 명령을 사용한다. 자동 편집보다 먼저 검사 모드로 시작하면 Hook을 추가하기 전후의 디프를 비교하기 쉽다. 동료가 동시에 편집하는 파일에 적용할 때는 저장 시점과 명령이 수정하는 범위를 확인한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>133</span></footer>
+</section>
+<section class="page">
+<div class="running">2.7.3 Hook 활용 아이디어</div>
+<h2>테스트는 가치가 높은 지점에서 실행한다</h2>
+<p>모든 도구 호출 때 테스트 전체를 실행할 필요는 없다. 파일별 검사, 응답 종료 시 작은 검증, CI의 전체 테스트는 각각 다른 비용과 관찰 범위를 갖는다. Hook에 넣을 검증은 시간이 짧고 재시도 시 결과가 일관된 것부터 고른다.</p>
+<p>예를 들어 hello.py에서는 로컬 스크립트 한 번으로 출력을 확인할 수 있다. 복잡한 서비스에서는 데이터베이스나 비공개 환경 변수가 필요한 통합 테스트를 자동으로 실행하기 전에 별도 환경을 준비한다. 종료 시 음성 알림과 테스트 성공 여부에 따른 조건 분기를 같은 의미로 처리하지 않는다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>134</span></footer>
+</section>
+<section class="page">
+<div class="running">2.7.3 Hook 활용 아이디어</div>
+<h2>입력 대기와 완료 알림을 구분한다</h2>
+<p>다른 창에서 작업하는 경우, 사용자가 답하거나 승인해야 할 때만 알림이 필요할 수 있다. 그 경우 Notification의 지원 matcher와 이벤트 필드를 확인한다. 모든 응답이 끝날 때 알림을 받는 Stop과 함께 활성화하면 중복 알림이 발생할 수 있으므로 각각 따로 시험한다.</p>
+<div class="note"><p>실험 · 일반 문장에 답할 때, 읽기 또는 편집에 승인 요청이 나올 때, 세션 종료 시의 알림 횟수를 따로 기록한다.</p></div>
+<p>어느 경우에 알려주는지 결정한 뒤 이름이나 문구를 구분한다. 소리가 나지 않아도 승인 창이 실제로 기다리고 있을 수 있으므로 UI의 상태 표시를 함께 확인한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>135</span></footer>
+</section>
+<section class="page">
+<div class="running">2.7.4 PreCompact Hook으로 작업 흐름 이어가기</div>
+<h3 class="subheading">2.7.4 PreCompact Hook으로 작업 흐름 이어가기</h3>
+<h3 class="kind">압축 전에 이어갈 정보를 정한다</h3>
+<p>문맥 압축을 하면 오래된 대화에서 우선순위가 낮은 세부 정보 일부가 빠질 수 있다. 이어갈 작업에는 합의한 정책, 근거 파일, 실패 테스트, 다음 검사처럼 짧고 확인 가능한 정보가 필요하다. 이 실습에서는 대화 전체를 복사하는 대신 사람이 검토한 작업 메모를 사용한다.</p>
+<pre>Current task: verify hello.py output.
+Contract: print Hello, World! once.
+Evidence: README.md and hello.py.
+Next: run hello.py with Python 3.</pre>
+<p>위 내용을 학습 프로젝트 루트의 WORKLOG.md에 저장한다. 메모는 학습용 정보만 담고, 자격증명이나 전체 대화 기록을 넣지 않는다. 진행 중 파일 목록이 바뀌면 메모를 갱신한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>136</span></footer>
+</section>
+<section class="page">
+<div class="running">2.7.4 PreCompact Hook으로 작업 흐름 이어가기</div>
+<h2>압축 직전에 메모 사본을 남긴다</h2>
+<p>아래는 macOS·WSL 등 POSIX 계열 셸에서 실행하는 Hook 구성이다. 프로젝트 루트가 제공되는 환경에서 WORKLOG.md가 있으면 같은 .claude 폴더의 학습용 사본을 갱신한다. 기존 로컬 설정에는 PreCompact 배열만 병합한다.</p>
+<pre>{
+  &quot;hooks&quot;: {
+    &quot;PreCompact&quot;: [{
+      &quot;hooks&quot;: [{
+        &quot;type&quot;: &quot;command&quot;,
+        &quot;command&quot;: &quot;sh \&quot;$CLAUDE_PROJECT_DIR/.claude/snapshot.sh\&quot;&quot;,
+        &quot;timeout&quot;: 5
+      }]
+    }]
+  }
+}</pre>
+<p>다음 스크립트을 .claude/snapshot.sh에 저장한다.</p>
+<pre>root=&quot;${CLAUDE_PROJECT_DIR:?project directory required}&quot;
+if [ -f &quot;$root/WORKLOG.md&quot; ]; then
+  cp &quot;$root/WORKLOG.md&quot; &quot;$root/.claude/worklog.snapshot.md&quot;
+fi</pre>
+<p>이 예시는 압축 전에 메모의 사본을 만든다. 대화에 자동으로 메모를 다시 넣는 작업과는 별개다. 경로에 공백이 있어도 따옴표가 유지되는지 스크립트를 시험하고, 이전 학습용 사본이 덮어써지는 동작을 확인한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>137</span></footer>
+</section>
+<section class="page">
+<div class="running">2.7.4 PreCompact Hook으로 작업 흐름 이어가기</div>
+<h2>압축 후 메모를 열어 근거를 다시 비교한다</h2>
+<p>설정을 반영한 뒤 세션에서 /compact를 실행한다. 압축이 실제로 실행된 후 사본이 만들어졌는지 파일 상태로 확인한다. 세션에 내용이 필요한 경우에는 “.claude/worklog.snapshot.md를 읽고, 다음 검증 명령과 현재 파일을 비교해 줘”라고 요청한다.</p>
+<pre>/compact</pre>
+<p>사본이 없으면 새 세션에서 Hook의 등록 위치부터 확인한다. WORKLOG.md의 존재, 프로젝트 루트, 실제 압축이 수행됐는지를 차례로 확인한다. 자동 재주입이 필요하다면 공식 가이드의 압축 후 문맥 제공 절차를 검토하고 파일에 민감하거나 오래된 상태가 남지 않게 관리한다.</p>
+<p><a href="https://code.claude.com/docs/en/hooks-guide">압축 이후의 문맥 제공</a></p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>138</span></footer>
+</section>
+<section class="page">
+<div class="running">2.7.5 Hook 사용 시 주의사항</div>
+<h3 class="subheading">2.7.5 Hook 사용 시 주의사항</h3>
+<h3 class="kind">실행 파일처럼 검토하고 실패를 재현한다</h3>
+<p>Hook은 등록된 이벤트에서 명령을 실행할 수 있으므로, 가져온 설정의 명령과 인자, 작업 폴더를 실제 실행 파일과 같은 기준으로 검토한다. 운영 작업이나 비가역적인 동작을 일상적인 수명 주기 이벤트에 연결하면 발생 횟수와 실행 시점을 예상하기 어렵다.</p>
+<p>실패하면 JSON 형식, 올바른 이벤트, matcher, 셸과 경로, 시간 제한을 차례로 확인한다. 셸에서 명령을 직접 실행하고, Hook에서는 같은 입력과 환경이 있는지 비교한다. 기존 출력이 있는 상태에서 설정을 반복적으로 바꾸기보다 한 가지 문제를 재현하고 고친다.</p>
+<pre>python3 -m json.tool .claude/settings.local.json</pre>
+<p>Windows에서 Python Launcher를 쓰면 py -3 -m json.tool로 바꿀 수 있다. JSON 형식이 올바르더라도 이벤트 이름이나 명령이 맞는지는 별도로 확인한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>139</span></footer>
+</section>
+<section class="page">
+<div class="running">2.7.5 Hook 사용 시 주의사항</div>
+<h2>2장을 마치는 검증</h2>
+<p>읽기만 하는 작업, 파일 한 개의 편집, Hello World 실행, /hello-review 직접 호출, Stop 알림을 각각 시험한다. 가능한 환경이라면 PreCompact에서 학습용 메모 사본도 확인한다. 각 항목의 성공 기준과 아직 실행하지 못한 조건을 기록한다.</p>
+<p>• 설치: CLI 버전과 실행 경로를 확인했다.</p>
+<p>• 대화: 프로젝트의 정확한 파일을 읽고 실행 결과까지 검증했다.</p>
+<p>• 지침: 프로젝트 규칙이 실제 작업에서 적용되는지 확인했다.</p>
+<p>• 확장: Skill 호출과 Hook 실행의 조건을 구별할 수 있다.</p>
+<p>3장에서는 이 구성을 실제 개발 방법론에 적용한다. 요구사항을 작업 단위로 나누고, 지시를 구체화하고, 단계별 리뷰와 테스트로 변경을 확인한다.</p>
+<footer><span>클로드코드 마스터 · 1부 시작하기 전에</span><span>140</span></footer>
+</section>
+</main></body></html>
