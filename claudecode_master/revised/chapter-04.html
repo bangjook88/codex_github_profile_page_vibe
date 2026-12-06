@@ -254,7 +254,7 @@ psql -h 127.0.0.1 -U lab_user -d todo_lab -c &quot;select current_database();&qu
 <p class="source"><a href="https://github.com/claude-code-expert/todo-app/blob/9465979b3a755f58c8ebb6d5ec3444bd0b101ce0/src/server/db/index.ts">공식 예제의 DB 연결</a></p>
 <div class="note"><p>확인 · 실패한 접속을 처리할 때는 포트·역할·DB 이름을 점검한다. 인증 값이나 운영 DB 내용은 학습 로그에 남길 필요가 없다.</p></div>
 <h4>연결 확인 뒤에 적용할 명령</h4>
-<p>Drizzle Kit 설정은 .env.local의 DATABASE_URL을 이용한다. 상위 셸의 DATABASE_URL까지 확인해 전용 DB인지 확인한 다음 npm run db:migrate로 저장소에 있는 마이그레이션을 적용한다. psql에서 티켓 테이블과 인덱스가 만들어졌는지 확인한다.</p>
+<p>Drizzle Kit 설정은 .env.local의 DATABASE_URL을 이용한다. 기준 커밋에는 적용 저널이 빠져 있다. 빈 전용 DB 이름을 확인하고 psql에서 저장소의 drizzle/0000_dry_zarek.sql을 한 번 적용한 뒤 티켓 테이블을 확인한다. 5장에서 실행 명령을 다룬다.</p>
 <p class="source"><a href="https://github.com/claude-code-expert/todo-app/blob/9465979b3a755f58c8ebb6d5ec3444bd0b101ce0/drizzle.config.ts">마이그레이션 연결 설정</a></p></main><footer>클로드코드 마스터 · 개정판 · 4장 프로젝트 소개와 요건 정의 · 19</footer></section>
 <section class="page"><header>4.4 명세서 설계와 TDD 방식으로 개발 시작하기</header><main><h2>4.4.7 TDD로 개발 시작하기</h2>
 <h3>생성 테스트를 요구와 코드에 연결한 채 실행한다</h3>
